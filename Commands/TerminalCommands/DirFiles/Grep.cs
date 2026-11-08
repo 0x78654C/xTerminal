@@ -1,4 +1,8 @@
-﻿using System;
+﻿/*
+ grep made with Codex astra 6. And verified by human.
+ */
+
+using System;
 using Core;
 using Core.DirFiles;
 using System.IO;
