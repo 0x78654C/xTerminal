@@ -16,7 +16,6 @@ namespace Commands.TerminalCommands.DirFiles
         private static int s_countFiles = 0;
         private static int s_countDirs = 0;
         private static int s_deep = 0;
-        private static int s_deepCount = 0;
         private static string s_helpMessage = @"Usage of locate command:
 
     Example 1: locate <text> (Displays searched files/directories from the current directory and subdirectories that includes a specific text.)
@@ -34,7 +33,9 @@ namespace Commands.TerminalCommands.DirFiles
             Example 2: locate -eq <text> -o <save_to_file>
      -d  : Filter only directories. (Parameter should be added to end of command)
      -f  : Filter only files. (Parameter should be added to end of command)
-  --deep : Set the deep search in directories to a certain limit.
+  --deep : Set the depth level search in directories to a certain limit.
+            Example 1: locate <text> --depth 2
+            Example 2: locate -s <text> --depth 2
   
 Command can be canceled with CTRL+X key combination.
 ";
@@ -63,7 +64,7 @@ Command can be canceled with CTRL+X key combination.
                 {
                     var deepLvl = arg.SplitByText("--deep", 1).Trim();
                     s_deep = string.IsNullOrEmpty(deepLvl) ? 0 : Int32.Parse(deepLvl);
-                    arg = arg.SplitByText("--deep", 0);
+                    arg = arg.SplitByText("--deep", 0).Trim();
                 }
 
                 if (arg.EndsWith(" -d"))
@@ -124,7 +125,7 @@ Command can be canceled with CTRL+X key combination.
                 var totalCount = s_countDirs + s_countFiles;
                 var content = $"\n\n    Search results: Directories({s_countDirs})  Files({s_countFiles})  Total({totalCount})\n";
                 if (s_deep > 0)
-                    content = $"\n\n    Search results: Directories({s_countDirs})  Files({s_countFiles})  Total({totalCount})  Deep({s_deep})\n";
+                    content = $"\n\n    Search results: Directories({s_countDirs})  Files({s_countFiles})  Total({totalCount})  Depth({s_deep})\n";
                 if (!GlobalVariables.isPipeCommand)
                     FileSystem.SuccessWriteLine(content);
                 if (GlobalVariables.eventCancelKey)
@@ -133,7 +134,6 @@ Command can be canceled with CTRL+X key combination.
                 s_countDirs = 0;
                 s_countFiles = 0;
                 s_deep = 0;
-                s_deepCount = 0;
             }
             catch (Exception e)
             {
@@ -150,12 +150,15 @@ Command can be canceled with CTRL+X key combination.
         /// <param name="fileName"></param>
         /// <param name="outputFile"></param>
         /// <param name="saveToFile"></param>
-        private void SearchFile(string currentDirectory, string fileName, string outputFile, bool saveToFile, ActionFind actionFind, Types types)
+        private void SearchFile(string currentDirectory, string fileName, string outputFile, bool saveToFile, ActionFind actionFind, Types types, int depth = 0)
         {
 
             try
             {
-                s_deepCount++;
+                if (s_deep > 0 && depth > s_deep)
+                    return;
+
+
                 var dirsList = new List<string>();
                 var filesList = new List<string>();
                 bool action = false;
@@ -213,11 +216,9 @@ Command can be canceled with CTRL+X key combination.
                             }
                         }
                     }
-                    if (s_deep >0 )
-                        if (s_deepCount == s_deep) 
-                            return;
+                    
                     if (!GlobalVariables.eventCancelKey)
-                        SearchFile(dir, fileName, outputFile, saveToFile, actionFind, types);
+                            SearchFile(dir, fileName, outputFile, saveToFile, actionFind, types, depth + 1);
                 }
             }
             catch { }

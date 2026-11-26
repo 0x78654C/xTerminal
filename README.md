@@ -471,6 +471,9 @@ Example:
                             Example 2: locate -eq <text> -o <save_to_file>
                      -d  : Filter only directories. (Parameter should be added to end of command)
                      -f  : Filter only files. (Parameter should be added to end of command)
+                  --deep : Set the depth level search in directories to a certain limit.
+                            Example 1: locate <text> --depth 2
+                            Example 2: locate -s <text> --depth 2
     echo      -- Write/append data to a file.
                      echo <text> :  Displays in console the <text> data.
                      >   : Write data to a file.
