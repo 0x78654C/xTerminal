@@ -73,7 +73,16 @@ namespace Shell
         private void StoreCurrentDirectory()
         {
             if (!File.Exists(GlobalVariables.currentDirectory))
-                File.WriteAllText(GlobalVariables.currentDirectory, Directory.GetCurrentDirectory());
+            {
+                var winTerminlPath = "C:\\WINDOWS\\system32";
+                var runingPath = Path.GetDirectoryName(Application.ExecutablePath);
+                var currentDirectoryPath = Directory.GetCurrentDirectory();
+                var isNotWin = currentDirectoryPath.ToLower() != winTerminlPath.ToLower();
+                if (currentDirectoryPath != runingPath && isNotWin)
+                    File.WriteAllText(GlobalVariables.currentDirectory, Directory.GetCurrentDirectory()+"\\");
+                else
+                    File.WriteAllText(GlobalVariables.currentDirectory, GlobalVariables.rootPath);
+            }
         }
 
         /// <summary>
@@ -157,7 +166,7 @@ namespace Shell
             GlobalVariables.version = Application.ProductVersion;
         }
 
-        
+
         /// <summary>
         /// Execute predifined xTerminal commands.
         /// </summary> 
@@ -519,7 +528,7 @@ namespace Shell
                 var gitApi = new GitHubAPI();
                 gitApi.CheckUpdate();
             }
-             
+
             //---------------------------
 
             // We loop until exit commands is hit
