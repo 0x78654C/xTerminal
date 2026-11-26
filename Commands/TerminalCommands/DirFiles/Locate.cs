@@ -162,8 +162,8 @@ Command can be canceled with CTRL+X key combination.
                 var dirsList = new List<string>();
                 var filesList = new List<string>();
                 bool action = false;
-                Directory.GetDirectories(currentDirectory).ToList().ForEach(d => dirsList.Add(d));
-                Directory.GetFiles(currentDirectory).ToList().ForEach(f => filesList.Add(f));
+                filesList =  Directory.EnumerateFiles(currentDirectory).ToList();
+                dirsList = Directory.EnumerateDirectories(currentDirectory).ToList();
 
                 foreach (var file in filesList)
                 {
