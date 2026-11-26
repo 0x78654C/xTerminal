@@ -29,6 +29,7 @@ using System.Windows.Forms;
 using ProccessManage = Core.SystemTools.ProcessStart;
 using SetConsoleColor = Core.SystemTools.UI;
 using SystemCmd = Core.Commands.SystemCommands;
+using ProcessHelper = Core.SystemTools.ProcessHelper;
 
 namespace Shell
 {
@@ -74,11 +75,16 @@ namespace Shell
         {
             if (!File.Exists(GlobalVariables.currentDirectory))
             {
-                var winTerminlPath = "C:\\WINDOWS\\system32";
+                var envWoringDirectory = Environment.SystemDirectory;
                 var runingPath = Path.GetDirectoryName(Application.ExecutablePath);
                 var currentDirectoryPath = Directory.GetCurrentDirectory();
-                var isNotWin = currentDirectoryPath.ToLower() != winTerminlPath.ToLower();
-                if (currentDirectoryPath != runingPath && isNotWin)
+                var parrentProcess = new ProcessHelper();
+                var parrentProcessId = parrentProcess.GetParentProcessId(Process.GetCurrentProcess().Id);
+                var parrentProcessExe = parrentProcess.GetProcessPath((int)parrentProcessId);
+                var parrentProcessPath = Path.GetDirectoryName(parrentProcessExe);
+                var isNotWin = currentDirectoryPath.ToLower() !=  parrentProcessPath.ToLower() && currentDirectoryPath.ToLower() != runingPath.ToLower();
+
+                if (isNotWin && currentDirectoryPath.ToLower() != envWoringDirectory.ToLower())
                     File.WriteAllText(GlobalVariables.currentDirectory, Directory.GetCurrentDirectory()+"\\");
                 else
                     File.WriteAllText(GlobalVariables.currentDirectory, GlobalVariables.rootPath);
