@@ -1,4 +1,9 @@
-﻿using System;
+﻿/*
+ Class made for manage parent processes.
+Made with help of Codex Astra 6
+ */
+
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -157,7 +162,11 @@ namespace Core.SystemTools
             }
         }
 
-
+        /// <summary>
+        /// Get parrent process path by process id.
+        /// </summary>
+        /// <param name="processId"></param>
+        /// <returns></returns>
         public string? GetProcessPath(int processId)
         {
             if (processId <= 0)
