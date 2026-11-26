@@ -73,7 +73,7 @@ namespace Shell
         private void StoreCurrentDirectory()
         {
             if (!File.Exists(GlobalVariables.currentDirectory))
-                File.WriteAllText(GlobalVariables.currentDirectory, GlobalVariables.rootPath);
+                File.WriteAllText(GlobalVariables.currentDirectory, Directory.GetCurrentDirectory());
         }
 
         /// <summary>
