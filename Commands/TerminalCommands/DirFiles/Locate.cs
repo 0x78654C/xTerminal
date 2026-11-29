@@ -15,6 +15,7 @@ namespace Commands.TerminalCommands.DirFiles
         private string _currentLocation;
         private static int s_countFiles = 0;
         private static int s_countDirs = 0;
+        private static int s_deep = 0;
         private static string s_helpMessage = @"Usage of locate command:
 
     Example 1: locate <text> (Displays searched files/directories from the current directory and subdirectories that includes a specific text.)
@@ -32,6 +33,9 @@ namespace Commands.TerminalCommands.DirFiles
             Example 2: locate -eq <text> -o <save_to_file>
      -d  : Filter only directories. (Parameter should be added to end of command)
      -f  : Filter only files. (Parameter should be added to end of command)
+  --deep : Set the depth level search in directories to a certain limit.
+            Example 1: locate <text> --depth 2
+            Example 2: locate -s <text> --depth 2
   
 Command can be canceled with CTRL+X key combination.
 ";
@@ -55,6 +59,13 @@ Command can be canceled with CTRL+X key combination.
                 }
 
                 arg = arg.Replace($"{Name} ", string.Empty);
+
+                if (arg.Contains("--deep"))
+                {
+                    var deepLvl = arg.SplitByText("--deep", 1).Trim();
+                    s_deep = string.IsNullOrEmpty(deepLvl) ? 0 : Int32.Parse(deepLvl);
+                    arg = arg.SplitByText("--deep", 0).Trim();
+                }
 
                 if (arg.EndsWith(" -d"))
                 {
@@ -113,6 +124,8 @@ Command can be canceled with CTRL+X key combination.
                 SearchFile(_currentLocation, arg, "", false, action, types);
                 var totalCount = s_countDirs + s_countFiles;
                 var content = $"\n\n    Search results: Directories({s_countDirs})  Files({s_countFiles})  Total({totalCount})\n";
+                if (s_deep > 0)
+                    content = $"\n\n    Search results: Directories({s_countDirs})  Files({s_countFiles})  Total({totalCount})  Depth({s_deep})\n";
                 if (!GlobalVariables.isPipeCommand)
                     FileSystem.SuccessWriteLine(content);
                 if (GlobalVariables.eventCancelKey)
@@ -120,6 +133,7 @@ Command can be canceled with CTRL+X key combination.
                 GlobalVariables.eventCancelKey = false;
                 s_countDirs = 0;
                 s_countFiles = 0;
+                s_deep = 0;
             }
             catch (Exception e)
             {
@@ -136,16 +150,20 @@ Command can be canceled with CTRL+X key combination.
         /// <param name="fileName"></param>
         /// <param name="outputFile"></param>
         /// <param name="saveToFile"></param>
-        private void SearchFile(string currentDirectory, string fileName, string outputFile, bool saveToFile, ActionFind actionFind, Types types)
+        private void SearchFile(string currentDirectory, string fileName, string outputFile, bool saveToFile, ActionFind actionFind, Types types, int depth = 0)
         {
 
             try
             {
+                if (s_deep > 0 && depth > s_deep)
+                    return;
+
+
                 var dirsList = new List<string>();
                 var filesList = new List<string>();
                 bool action = false;
-                Directory.GetDirectories(currentDirectory).ToList().ForEach(d => dirsList.Add(d));
-                Directory.GetFiles(currentDirectory).ToList().ForEach(f => filesList.Add(f));
+                filesList =  Directory.EnumerateFiles(currentDirectory).ToList();
+                dirsList = Directory.EnumerateDirectories(currentDirectory).ToList();
 
                 foreach (var file in filesList)
                 {
@@ -198,8 +216,9 @@ Command can be canceled with CTRL+X key combination.
                             }
                         }
                     }
+                    
                     if (!GlobalVariables.eventCancelKey)
-                        SearchFile(dir, fileName, outputFile, saveToFile, actionFind, types);
+                            SearchFile(dir, fileName, outputFile, saveToFile, actionFind, types, depth + 1);
                 }
             }
             catch { }

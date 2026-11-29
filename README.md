@@ -272,9 +272,10 @@ Example:
                     N   : Sort processes by name.
                  Tree view sorts siblings together; search reveals matches in collapsed branches.
                  K kills only the selected process, including in tree view.
-                 System and service accounts are also shown in normal-user mode.
+                 System and registered service accounts are also shown in normal-user mode.
                  USER ending in * is a service's configured logon account when its process owner cannot be read.
-                 Some protected owners still require administrator privileges; unavailable owners show —.
+                 Workers without their own service entry (including some NETWORK SERVICE/LOCAL SERVICE processes)
+                 still require administrator privileges if Windows denies owner access; unavailable owners show —.
     ssh       -- (Wrapper for built in) SSH, or Secure Shell, is a network protocol that provides a secure, encrypted way for computers to communicate over an unsecured network
     env       -- Manage environment variables across Process, User and System scopes. Use -h for additional help.
                    env                                     : List all variables across Process, User and System sections.
@@ -307,8 +308,10 @@ Example:
                    fsmon -r -l <logfile> [path]     : Recursive monitoring with logging.
                    fsmon -r [path] -l <logfile>     : Flags can appear in any order, before or after the path.
                    Displays timestamp, event type (CREATED/DELETED/MODIFIED/RENAMED), actor user and path.
-                   User shown from Security Event Log when elevated + Object Access auditing is enabled,
-                   otherwise falls back to the file ACL owner.
+                   User/process matched from Security Event Log when elevated + File System auditing
+                   and write/delete auditing entries on the monitored folder are configured (see fsmon -h).
+                   Otherwise shows labelled file, cached or parent ownership; these do not identify the actor.
+                   Short-lived/deleted files can use cached or parent ownership. Audit matching can delay output by one second.
                    Press Q or Esc to quit.
                    Examples:
                    fsmon -r C:\Projects\myapp
@@ -344,6 +347,21 @@ Example:
                    xup -c : Checks for updates and displays the result.
 
     ---------------------- File System ---------------------
+    grep      -- Searches text files or piped text for matching lines. Use --help for all options.
+                  grep -in error app.log                : Case-insensitive search with line numbers.
+                  grep -rn -F TODO .                    : Recursively search for literal text.
+                  grep -E 'error|warning' *.log          : Search files using a regular expression.
+                  grep -n -C2 'failed request' 'app.log' : Include two lines of surrounding context.
+                  cat app.log | grep error | grep -v debug
+                  grep error app.log | tee matches.txt
+                 Supports -w/-x (whole word/line), -c (counts), -l/-L (file lists), -o (matching parts),
+                 -q (quiet), -m N (limit per file), -e PATTERN/-f FILE (multiple patterns),
+                 -A/-B/-C N (context), and -H/-h (show/hide filenames). Combine flags, e.g. -inv.
+                 Use -- before a pattern starting with '-'. Use --help for help; -h hides filenames.
+                 Regex syntax is .NET (also used by -E), not GNU basic regex. Searches text as UTF-8
+                 with BOM detection; * and ? expand in filenames. Recursion skips discovered links
+                 and junctions. Ctrl+X cancels. No match sets the shell's failure flag for &&/||.
+
     cat       -- Displays the content of a file. Use -h for additional parameters.
                    -h   : Displays this message.
                    -t   : Displays first N lines from a file.
@@ -453,6 +471,9 @@ Example:
                             Example 2: locate -eq <text> -o <save_to_file>
                      -d  : Filter only directories. (Parameter should be added to end of command)
                      -f  : Filter only files. (Parameter should be added to end of command)
+                  --deep : Set the depth level search in directories to a certain limit.
+                            Example 1: locate <text> --depth 2
+                            Example 2: locate -s <text> --depth 2
     echo      -- Write/append data to a file.
                      echo <text> :  Displays in console the <text> data.
                      >   : Write data to a file.
