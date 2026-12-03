@@ -43,6 +43,8 @@ namespace Core.Abstractions
 
         public int BufferHeight => Console.BufferHeight;
 
+        public (int Left, int Top) GetCursorPosition() => Console.GetCursorPosition();
+
         public bool PasswordMode { get; set; }
 
         public void SetBufferSize(int width, int height) => Console.SetBufferSize(width, height);

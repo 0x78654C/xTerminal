@@ -688,6 +688,7 @@ namespace Shell
                 if (keyInfo.Key != ConsoleKey.Tab)
                     GlobalVariables.tabPressCount = 0;
             }
+            keyHandler.MoveCursorEnd();
             Console.WriteLine();
             return keyHandler.Text;
         }

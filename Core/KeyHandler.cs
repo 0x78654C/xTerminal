@@ -47,7 +47,7 @@ namespace Core
     public class KeyHandler
     {
         private int _cursorPos;
-        private int _cursorLimit;
+        private int _inputStartColumn;
         private StringBuilder _text;
         private List<string> _history;
         private int _historyIndex;
@@ -60,31 +60,37 @@ namespace Core
         private static readonly Regex s_quotedPathRegex = new Regex(@"""([^""]+)""", RegexOptions.Compiled);
         private bool IsStartOfLine() => _cursorPos == 0;
 
-        private bool IsEndOfLine() => _cursorPos == _cursorLimit;
-
-        private bool IsStartOfBuffer() => Console2.CursorLeft == 0;
-
-        private bool IsEndOfBuffer() => Console2.CursorLeft == Console2.BufferWidth - 1;
+        private bool IsEndOfLine() => _cursorPos == _text.Length;
         private bool IsInAutoCompleteMode() => _completions != null;
 
-        private void MoveCursorLeft()
+        private void OffsetConsoleCursor(int fromIndex, int cells)
         {
-            if (IsStartOfLine())
+            if (cells == 0)
                 return;
 
-            if (IsStartOfBuffer())
-                Console2.SetCursorPosition(Console2.BufferWidth - 1, Console2.CursorTop - 1);
-            else
-                Console2.SetCursorPosition(Console2.CursorLeft - 1, Console2.CursorTop);
-
-            _cursorPos--;
+            var (left, top) = Console2.GetCursorPosition();
+            int width = Console2.BufferWidth;
+            // Some Windows consoles leave a completed row pending until the next write.
+            if (left == width - 1 && (_inputStartColumn + fromIndex) % width == 0)
+            {
+                Console2.Write(Environment.NewLine);
+                (left, top) = Console2.GetCursorPosition();
+            }
+            _inputStartColumn = (left - fromIndex % width + width) % width;
+            int position = top * width + left + cells;
+            Console2.SetCursorPosition(position % width, position / width);
         }
 
-        private void MoveCursorHome()
+        private void MoveCursorTo(int index)
         {
-            while (!IsStartOfLine())
-                MoveCursorLeft();
+            OffsetConsoleCursor(_cursorPos, index - _cursorPos);
+            _cursorPos = index;
         }
+
+        private void MoveCursorLeft() => MoveCursorTo(Math.Max(0, _cursorPos - 1));
+        private void MoveCursorHome() => MoveCursorTo(0);
+        private void MoveCursorRight() => MoveCursorTo(Math.Min(_text.Length, _cursorPos + 1));
+        public void MoveCursorEnd() => MoveCursorTo(_text.Length);
 
         private string BuildKeyInput()
         {
@@ -92,68 +98,50 @@ namespace Core
                 _keyInfo.Key.ToString() : _keyInfo.Modifiers.ToString() + _keyInfo.Key.ToString();
         }
 
-        private void MoveCursorRight()
-        {
-            if (IsEndOfLine())
-                return;
-
-            if (IsEndOfBuffer())
-                Console2.SetCursorPosition(0, Console2.CursorTop + 1);
-            else
-                Console2.SetCursorPosition(Console2.CursorLeft + 1, Console2.CursorTop);
-
-            _cursorPos++;
-        }
-
-        private void MoveCursorEnd()
-        {
-            while (!IsEndOfLine())
-                MoveCursorRight();
-        }
-
         private void NullVoid() { }
-        private void ClearLine()
+        private void ClearLine() => WriteNewString(string.Empty);
+        private void WriteNewString(string str) => ReplaceText(0, _text.Length, str);
+
+        private string ReplaceText(int start, int count, string value)
         {
-            MoveCursorEnd();
-            while (!IsStartOfLine())
-                Backspace();
+            MoveCursorTo(start);
+            _text.Remove(start, count);
+            if (start == _text.Length)
+                _text.Append(value);
+            else
+                _text.Insert(start, value);
+
+            _cursorPos = start + value.Length;
+            int tailLength = _text.Length - _cursorPos;
+            string changedText = tailLength == 0 ? value : _text.ToString(start, value.Length + tailLength);
+            int blanks = Math.Max(0, count - value.Length);
+            Console2.Write(blanks == 0 ? changedText : changedText.PadRight(changedText.Length + blanks));
+
+            // Wrapping at the bottom may have scrolled the line during the write.
+            OffsetConsoleCursor(_text.Length + blanks, -tailLength - blanks);
+            return changedText;
         }
 
-        private void WriteNewString(string str)
+        private void TrimDroppedPathQuotes(int editIndex)
         {
-            ClearLine();
-            foreach (char character in str)
-                WriteChar(character);
-        }
-
-        private void WriteString(string str)
-        {
-            foreach (char character in str)
-                WriteChar(character);
-        }
-
-        private void TrimDroppedPathQuotes()
-        {
-            string input = _text.ToString();
-            string trimmedInput = TrimQuotedPathSegments(input);
-
-            if (trimmedInput == input)
-                return;
-
-            int cursorPos = TrimQuotedPathSegments(input.Substring(0, _cursorPos)).Length;
-            WriteNewString(trimmedInput);
-
-            while (_cursorPos > cursorPos)
-                MoveCursorLeft();
-        }
-
-        private static string TrimQuotedPathSegments(string input)
-        {
-            return s_quotedPathRegex.Replace(input, match =>
+            foreach (Match match in s_quotedPathRegex.Matches(_text.ToString()))
             {
-                string path = match.Groups[1].Value.Trim();
-                return IsExistingWindowsPath(path) ? path : match.Value;
-            });
+                if (match.Index > editIndex)
+                    return;
+                if (editIndex >= match.Index + match.Length)
+                    continue;
+
+                string contents = match.Groups[1].Value;
+                string path = contents.Trim();
+                if (IsExistingWindowsPath(path))
+                {
+                    int pathStart = match.Groups[1].Index + contents.Length - contents.TrimStart().Length;
+                    int caret = match.Index + Math.Clamp(_cursorPos - pathStart, 0, path.Length);
+                    ReplaceText(match.Index, match.Length, path);
+                    MoveCursorTo(caret);
+                }
+                return;
+            }
         }
 
         private static bool IsExistingWindowsPath(string path)
@@ -181,65 +169,22 @@ namespace Core
                 path.StartsWith("//");
         }
 
-        private void WriteChar() => WriteChar(_keyInfo.KeyChar);
-
-        private void WriteChar(char c)
-        {
-            if (IsEndOfLine())
-            {
-                _text.Append(c);
-                Console2.Write(c.ToString());
-                _cursorPos++;
-            }
-            else
-            {
-                int left = Console2.CursorLeft;
-                int top = Console2.CursorTop;
-                string str = _text.ToString().Substring(_cursorPos);
-                _text.Insert(_cursorPos, c);
-                Console2.Write(c.ToString() + str);
-                Console2.SetCursorPosition(left, top);
-                MoveCursorRight();
-            }
-
-            _cursorLimit++;
-        }
-
         private void Backspace()
         {
-            if (IsStartOfLine())
-                return;
-
-            MoveCursorLeft();
-            int index = _cursorPos;
-            _text.Remove(index, 1);
-            string replacement = _text.ToString().Substring(index);
-            int left = Console2.CursorLeft;
-            int top = Console2.CursorTop;
-            Console2.Write(string.Format("{0} ", replacement));
-            Console2.SetCursorPosition(left, top);
-            _cursorLimit--;
+            if (!IsStartOfLine())
+                ReplaceText(_cursorPos - 1, 1, string.Empty);
         }
 
         private void Delete()
         {
-            if (IsEndOfLine())
-                return;
-
-            int index = _cursorPos;
-            _text.Remove(index, 1);
-            string replacement = _text.ToString().Substring(index);
-            int left = Console2.CursorLeft;
-            int top = Console2.CursorTop;
-            Console2.Write(string.Format("{0} ", replacement));
-            Console2.SetCursorPosition(left, top);
-            _cursorLimit--;
+            if (!IsEndOfLine())
+                ReplaceText(_cursorPos, 1, string.Empty);
         }
 
         private void TransposeChars()
         {
             // local helper functions
-            bool almostEndOfLine() => (_cursorLimit - _cursorPos) == 1;
+            bool almostEndOfLine() => (_text.Length - _cursorPos) == 1;
             int incrementIf(Func<bool> expression, int index) => expression() ? index + 1 : index;
             int decrementIf(Func<bool> expression, int index) => expression() ? index - 1 : index;
 
@@ -265,38 +210,28 @@ namespace Core
 
         private void StartAutoComplete()
         {
-            while (_cursorPos > _completionStart)
-                Backspace();
-
             _completionsIndex = 0;
-
-            WriteString(_completions[_completionsIndex]);
+            ReplaceText(_completionStart, _cursorPos - _completionStart, _completions[_completionsIndex]);
         }
 
         private void NextAutoComplete()
         {
-            while (_cursorPos > _completionStart)
-                Backspace();
-
             _completionsIndex++;
 
             if (_completionsIndex == _completions.Length)
                 _completionsIndex = 0;
 
-            WriteString(_completions[_completionsIndex]);
+            ReplaceText(_completionStart, _cursorPos - _completionStart, _completions[_completionsIndex]);
         }
 
         private void PreviousAutoComplete()
         {
-            while (_cursorPos > _completionStart)
-                Backspace();
-
             _completionsIndex--;
 
             if (_completionsIndex == -1)
                 _completionsIndex = _completions.Length - 1;
 
-            WriteString(_completions[_completionsIndex]);
+            ReplaceText(_completionStart, _cursorPos - _completionStart, _completions[_completionsIndex]);
         }
 
         private void PrevHistory()
@@ -355,6 +290,7 @@ namespace Core
         public KeyHandler(IConsole console, List<string> history, IAutoCompleteHandler autoCompleteHandler)
         {
             Console2 = console;
+            _inputStartColumn = console.CursorLeft;
 
             _history = history ?? new List<string>();
             _historyIndex = _history.Count;
@@ -538,8 +474,10 @@ namespace Core
                 // into the prompt area.
                 if (!char.IsControl(_keyInfo.KeyChar))
                 {
-                    WriteChar();
-                    TrimDroppedPathQuotes();
+                    int editIndex = _cursorPos;
+                    string changedText = ReplaceText(editIndex, 0, _keyInfo.KeyChar.ToString());
+                    if (changedText.Contains('"'))
+                        TrimDroppedPathQuotes(editIndex);
                 }
             }
         }

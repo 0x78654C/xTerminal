@@ -141,6 +141,72 @@ public sealed class AutoSuggestionCommandsTests : IDisposable
         AssertInput(handler, console, "ls -cf");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TypingInTheMiddle_KeepsTheCaretWithTheInsertedTextWhenTheBufferScrolls(bool deferWrap)
+    {
+        var console = new TestConsole { DeferWrap = deferWrap };
+        console.SetBufferSize(12, 3);
+        console.WriteLine("");
+        console.Write(TestConsole.Prompt);
+        var handler = new KeyHandler(console, null, null);
+        Type(handler, "abc0123456789xy");
+        Press(handler, ConsoleKey.Home);
+        for (int i = 0; i < 3; i++)
+            Press(handler, ConsoleKey.RightArrow);
+
+        Type(handler, "AB");
+        Press(handler, ConsoleKey.Backspace);
+        Press(handler, ConsoleKey.Delete);
+        Type(handler, "BC");
+
+        const string expected = "abcABC123456789xy";
+        handler.Text.Should().Be(expected);
+        console.Text.Should().Be(TestConsole.Prompt + expected);
+        (console.CursorLeft, console.CursorTop).Should().Be((2, 1));
+        handler.MoveCursorEnd();
+        (console.CursorLeft, console.CursorTop).Should().Be((1, 2));
+    }
+
+    [Fact]
+    public void MiddleInsertion_RestoresTheCaretInOneMove()
+    {
+        var console = new TestConsole();
+        var handler = new KeyHandler(console, null, null);
+        Type(handler, "ac");
+        Press(handler, ConsoleKey.LeftArrow);
+        int movesBefore = console.CursorMoves;
+
+        Type(handler, "b");
+
+        handler.Text.Should().Be("abc");
+        console.Text.Should().Be(TestConsole.Prompt + "abc");
+        console.CursorLeft.Should().Be(TestConsole.Prompt.Length + 2);
+        (console.CursorMoves - movesBefore).Should().BeLessThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public void EditingAQuotedPath_PreservesTheCaretWhenThePathBecomesValid()
+    {
+        string path = Path.Combine(_completionDirectory, "some file.txt");
+        File.WriteAllText(path, "");
+        var console = new TestConsole();
+        var handler = new KeyHandler(console, null, null);
+        Type(handler, $"cat \"{path.Replace("some file", "some ile")}\" tail");
+        foreach (char unused in "ile.txt\" tail")
+            Press(handler, ConsoleKey.LeftArrow);
+
+        Type(handler, "f");
+        Type(handler, "X");
+
+        string expected = $"cat {path.Replace("some file", "some fXile")} tail";
+        handler.Text.Should().Be(expected);
+        console.Text.Should().Be(TestConsole.Prompt + expected);
+        (console.CursorTop * console.BufferWidth + console.CursorLeft)
+            .Should().Be(TestConsole.Prompt.Length + expected.Length - "ile.txt tail".Length);
+    }
+
     [Fact]
     public void Tab_NewArgumentStartsItsOwnCompletion()
     {
@@ -346,6 +412,9 @@ public sealed class AutoSuggestionCommandsTests : IDisposable
         private readonly StringBuilder _buffer = new();
         public int CursorLeft { get; private set; }
         public int CursorTop { get; private set; }
+        public int CursorMoves { get; private set; }
+        public bool DeferWrap { get; init; }
+        private bool _wrapPending;
         public int BufferWidth { get; private set; } = 32;
         public int BufferHeight { get; private set; } = 100;
         public string Text => _buffer.ToString().TrimEnd(' ');
@@ -356,8 +425,10 @@ public sealed class AutoSuggestionCommandsTests : IDisposable
         {
             left.Should().BeInRange(0, BufferWidth - 1);
             top.Should().BeInRange(0, BufferHeight - 1);
+            CursorMoves++;
             CursorLeft = left;
             CursorTop = top;
+            _wrapPending = false;
         }
 
         public void SetBufferSize(int width, int height)
@@ -370,24 +441,42 @@ public sealed class AutoSuggestionCommandsTests : IDisposable
         {
             foreach (char character in value)
             {
+                if (character == '\r')
+                {
+                    CursorLeft = 0;
+                    _wrapPending = false;
+                    continue;
+                }
+                if (character == '\n')
+                {
+                    AdvanceRow();
+                    continue;
+                }
+                if (_wrapPending)
+                    AdvanceRow();
                 int position = CursorTop * BufferWidth + CursorLeft;
                 while (_buffer.Length <= position)
                     _buffer.Append(' ');
                 _buffer[position] = character;
-                CursorLeft++;
-                if (CursorLeft == BufferWidth)
-                {
-                    CursorLeft = 0;
-                    CursorTop++;
-                }
+                if (CursorLeft < BufferWidth - 1)
+                    CursorLeft++;
+                else if (DeferWrap)
+                    _wrapPending = true;
+                else
+                    AdvanceRow();
             }
         }
 
-        public void WriteLine(string value)
+        private void AdvanceRow()
         {
-            Write(value);
             CursorLeft = 0;
-            CursorTop++;
+            _wrapPending = false;
+            if (CursorTop < BufferHeight - 1)
+                CursorTop++;
+            else
+                _buffer.Remove(0, Math.Min(_buffer.Length, BufferWidth));
         }
+
+        public void WriteLine(string value) => Write(value + Environment.NewLine);
     }
 }

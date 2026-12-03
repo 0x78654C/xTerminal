@@ -34,6 +34,7 @@ namespace Core.Abstractions
         int CursorTop { get; }
         int BufferWidth { get; }
         int BufferHeight { get; }
+        (int Left, int Top) GetCursorPosition() => (CursorLeft, CursorTop);
         void SetCursorPosition(int left, int top);
         void SetBufferSize(int width, int height);
         void Write(string value);
