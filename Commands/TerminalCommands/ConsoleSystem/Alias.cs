@@ -108,9 +108,15 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     return;
                 }
                 string command = ParseAlias(commandAlias);
-                if (File.Exists(aliasJsonFile) && CheckCommandName(s_aliasFile, commandName))
+                if (File.Exists(aliasJsonFile) && CheckCommandName(aliasJsonFile, commandName))
                 {
                     FileSystem.ErrorWriteLine($"{commandName} alias command already exist!");
+                    GlobalVariables.isErrorCommand = true;
+                    return;
+                }
+                if (CheckCommand(aliasJsonFile, command, out string existingCommand))
+                {
+                    FileSystem.ErrorWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -151,6 +157,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
+
             Json.DeleteJsonData<AliasC>(s_aliasFile, f => f.Where(t => t.CommandName == delAliasCommand));
             if (updateFlag)
                 FileSystem.SuccessWriteLine($"Alias command '{delAliasCommand}' was deleted!");
@@ -177,7 +184,15 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 string command = updateAliasCommand.Substring(commandLeng + 1).Trim();
                 if (!CheckCommandName(aliasJsonFile, commandName))
                 {
-                    FileSystem.SuccessWriteLine($"{commandName} does not exist!");
+                    FileSystem.ErrorWriteLine($"{commandName} does not exist!");
+                    GlobalVariables.isErrorCommand = true;
+                    return;
+                }
+
+                if (CheckCommand(aliasJsonFile, commandName, out string existingCommand))
+                {
+                    FileSystem.ErrorWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
+                    GlobalVariables.isErrorCommand = true;
                     return;
                 }
                 DeleteCommand(commandName, aliasJsonFile, false);
@@ -215,7 +230,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 return;
             }
             var aliasCommands = Json.ReadJsonFromFile<AliasC[]>(aliasJsonFile);
-            
+
             var listCommands = "";
             foreach (var ac in aliasCommands)
                 listCommands += $"{ac.CommandName} | {ac.Command}\n";
@@ -252,6 +267,30 @@ namespace Commands.TerminalCommands.ConsoleSystem
         {
             var item = Json.ReadJsonFromFile<AliasC[]>(aliasJsonFile);
             return (item.Any(t => t.CommandName == commandName));
+        }
+
+        /// <summary>
+        /// Check if alias command exist in command to run.
+        /// </summary>
+        /// <param name="aliasJsonFile"></param>
+        /// <param name="commandName"></param>
+        /// <returns></returns>
+        private static bool CheckCommand(
+            string aliasJsonFile, string command, out string cmd)
+        {
+            var items = Json.ReadJsonFromFile<AliasC[]>(aliasJsonFile);
+
+            var tokens = command?.Split(
+                new[] { ' ', '\t', '\r', '\n' },
+                StringSplitOptions.RemoveEmptyEntries);
+
+            var aliasCommand = items?.FirstOrDefault(t =>
+                tokens != null &&
+                tokens.Contains(t.CommandName, StringComparer.OrdinalIgnoreCase));
+
+            cmd = aliasCommand?.CommandName;
+
+            return aliasCommand != null;
         }
     }
 }
