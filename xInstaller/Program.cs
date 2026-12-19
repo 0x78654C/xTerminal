@@ -35,13 +35,15 @@ namespace xInstaller
         static string s_statusPrint = "";
         static bool s_isShortAsked = false;
         static string s_xTerminalVersion = "UNKNOWN";
+        const string WindowTitle = "xTerminal Setup";
         const string _iconPath = @"resources\xTerminal.png";
         const string _latestIconPath = @"media\xterminal_logo.png";
         const string _sourceDirX64 = @"data\x64\";
         const string _sourceDirX86 = @"data\x86\";
         const string _uninstaller = @"data\Uninstaller\xUninstaller.exe";
-        static string s_destDirectory = $@"{Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)}\Programs\xTerminal";
-        static string s_profilePath = $@"{Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)}\xTerminal";
+        static string s_localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        static string s_destDirectory = $@"{s_localAppData}\Programs\xTerminal";
+        static string s_profilePath = $@"{s_localAppData}\xTerminal";
         static bool s_isAdmin = IsLoggedUserAdmin();
 
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
@@ -106,7 +108,8 @@ namespace xInstaller
             if (string.IsNullOrEmpty(iconPath))
                 iconPath = ResolveResourcePath(_iconPath);
             Raylib.SetConfigFlags(ConfigFlags.UndecoratedWindow | ConfigFlags.Msaa4xHint);
-            Raylib.InitWindow(WindowWidth, WindowHeight, s_isAdmin ? "xTerminal Installer : Administrator" : "xTerminal Installer");
+            Raylib.InitWindow(WindowWidth, WindowHeight, s_isAdmin ? WindowTitle + " (Administrator)" : WindowTitle);
+            var uiScale = ScaleInstallerWindow(Raylib.GetWindowScaleDPI().X);
             Raylib.SetTargetFPS(60);
             LoadInstallerFonts();
 
@@ -123,18 +126,21 @@ namespace xInstaller
             if (!IsTextureReady(appLogo))
                 appLogo = LoadTextureIfExists(_iconPath);
             if (IsTextureReady(appLogo))
-                Raylib.SetTextureFilter(appLogo, TextureFilter.Bilinear);
+            {
+                Raylib.GenTextureMipmaps(ref appLogo);
+                Raylib.SetTextureFilter(appLogo, TextureFilter.Trilinear);
+            }
 
             while (!Raylib.WindowShouldClose() && !shouldClose)
             {
                 Raylib.BeginDrawing();
                 Raylib.ClearBackground(s_background);
-
+                Raylib.BeginMode2D(new Camera2D { Zoom = uiScale });
 
                 // Keep animation continuous; no periodic background/timer reset.
                 timer = (float)Raylib.GetTime();
                 DrawInstallerHero(appLogo, timer);
-                HandleWindowDrag(ref isDraggingWindow, ref dragOffset);
+                HandleWindowDrag(ref isDraggingWindow, ref dragOffset, uiScale);
 
                 var windowAction = DrawWindowControls();
                 if (windowAction == WindowAction.Minimize)
@@ -153,7 +159,8 @@ namespace xInstaller
                 DrawInstallerFooter(GetStatusText(isButtonClicked, isInstalling, s_isCopyingDone, isAlreadyInstalled, timer), progress, isInstalling, s_isCopyingDone, isAlreadyInstalled, timer);
 
                 // Install button action.
-                if (InstallButton(s_installButtonBounds, isInstalling ? "INSTALLING" : "INSTALL", !isInstalling))
+                var buttonText = isInstalling ? "Installing..." : s_isCopyingDone ? "Install again" : "Install";
+                if (InstallButton(s_installButtonBounds, buttonText, !isInstalling))
                 {
                     s_statusPrint = "";
                     s_totalBytes = 0;
@@ -170,7 +177,7 @@ namespace xInstaller
                 // Start progress bar only if clicked install button.
                 if (s_isCopyingDone && !s_statusPrint.Contains("installed") && !s_isShortAsked)
                 {
-                    var result = MessageBox(IntPtr.Zero, "Do you want to create shortcut on desktop for xTerminal?", "xTerminal-Installer", 0x00000004 | 0x00000020);
+                    var result = MessageBox(IntPtr.Zero, "Create a desktop shortcut for xTerminal?", WindowTitle, 0x00000004 | 0x00000020);
                     if (result == 6)
                     {
                         var pathX = $"{s_destDirectory}\\xTerminal.exe";
@@ -178,7 +185,7 @@ namespace xInstaller
                             CreateShortcut(pathX);
                     }
 
-                    var resultStartMenu = MessageBox(IntPtr.Zero, "Do you want to add xTerminal to Start Menu?", "xTerminal-Installer", 0x00000004 | 0x00000020);
+                    var resultStartMenu = MessageBox(IntPtr.Zero, "Add xTerminal to the Start menu?", WindowTitle, 0x00000004 | 0x00000020);
                     if (resultStartMenu == 6)
                     {
                         var pathX = $"{s_destDirectory}\\xTerminal.exe";
@@ -188,6 +195,7 @@ namespace xInstaller
 
                     s_isShortAsked = true;
                 }
+                Raylib.EndMode2D();
                 Raylib.EndDrawing();
             }
 
@@ -199,7 +207,27 @@ namespace xInstaller
             Raylib.CloseWindow();
         }
 
-        private static void HandleWindowDrag(ref bool isDraggingWindow, ref Vector2 dragOffset)
+        private static float ScaleInstallerWindow(float dpiScale)
+        {
+            // Draw in logical coordinates and leave space for the taskbar on smaller displays.
+            var monitor = Raylib.GetCurrentMonitor();
+            var maxScale = MathF.Min((float)Raylib.GetMonitorWidth(monitor) / WindowWidth,
+                (float)Raylib.GetMonitorHeight(monitor) / WindowHeight) * 0.9f;
+            var scale = MathF.Max(1, MathF.Min(dpiScale, maxScale));
+            if (scale == 1)
+                return scale;
+
+            var width = (int)MathF.Round(WindowWidth * scale);
+            var height = (int)MathF.Round(WindowHeight * scale);
+            var position = Raylib.GetWindowPosition();
+            Raylib.SetWindowSize(width, height);
+            Raylib.SetWindowPosition((int)position.X - (width - WindowWidth) / 2,
+                (int)position.Y - (height - WindowHeight) / 2);
+            Raylib.SetMouseScale(1 / scale, 1 / scale);
+            return scale;
+        }
+
+        private static void HandleWindowDrag(ref bool isDraggingWindow, ref Vector2 dragOffset, float uiScale)
         {
             var mouse = Raylib.GetMousePosition();
             var dragBounds = new Rectangle(0, 0, WindowWidth - 106, TitleBarHeight);
@@ -218,8 +246,8 @@ namespace xInstaller
                 return;
 
             var windowPosition = Raylib.GetWindowPosition();
-            var delta = mouse - dragOffset;
-            Raylib.SetWindowPosition((int)(windowPosition.X + delta.X), (int)(windowPosition.Y + delta.Y));
+            var delta = (mouse - dragOffset) * uiScale;
+            Raylib.SetWindowPosition((int)MathF.Round(windowPosition.X + delta.X), (int)MathF.Round(windowPosition.Y + delta.Y));
         }
 
         private static void EnsureTaskbarIcon()
@@ -324,7 +352,7 @@ namespace xInstaller
             var processKiller = new ProcessManager();
             if (processKiller.IsProcess("xTerminal"))
             {
-                var result = MessageBox(IntPtr.Zero, "xTerminal is running. Do you want to close it?", "xTerminal-Installer", 0x00000004 | 0x00000020);
+                var result = MessageBox(IntPtr.Zero, "xTerminal is running. Do you want to close it?", WindowTitle, 0x00000004 | 0x00000020);
                 if (result != 6)
                     Environment.Exit(0);
                 else
@@ -334,7 +362,7 @@ namespace xInstaller
             // If installed version si higher.
             if (File.Exists(destFile) && versionCompare < 0)
             {
-                MessageBox(IntPtr.Zero, $"You already have the newest version for xTerminal!", "xTerminal-Installer", 0x00000000 | 0x00000030);
+                MessageBox(IntPtr.Zero, "A newer version of xTerminal is already installed.", WindowTitle, 0x00000000 | 0x00000030);
                 s_statusPrint = "xTerminal is already installed!";
                 Environment.Exit(0);
             }
@@ -343,7 +371,7 @@ namespace xInstaller
             if (File.Exists(destFile) && versionCompare == 0)
             {
                 s_statusPrint = "xTerminal is already installed!";
-                var result = MessageBox(IntPtr.Zero, "xTerminal is already installed. Do you want to repair it?", "xTerminal-Installer", 0x00000004 | 0x00000020);
+                var result = MessageBox(IntPtr.Zero, "xTerminal is already installed. Do you want to repair it?", WindowTitle, 0x00000004 | 0x00000020);
                 if (result != 6)
                     Environment.Exit(0);
                 else
@@ -354,7 +382,7 @@ namespace xInstaller
             if (File.Exists(destFile) && versionCompare > 0)
             {
                 var resultUpdate = MessageBox(IntPtr.Zero,
-                    $"You current xTerminal version is {destVersion.ToString()}. Do you want to update it at version {fileVersion.ToString()}?", "xTerminal-Installer",
+                    $"Update xTerminal from version {destVersion} to {fileVersion}?", WindowTitle,
                     0x00000004 | 0x00000020);
                 if (resultUpdate != 6)
                     Environment.Exit(0);
