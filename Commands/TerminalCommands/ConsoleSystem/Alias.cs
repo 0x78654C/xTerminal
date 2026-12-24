@@ -189,7 +189,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     return;
                 }
 
-                if (CheckCommand(aliasJsonFile, commandName, out string existingCommand))
+                if (CheckCommand(aliasJsonFile, command, out string existingCommand))
                 {
                     FileSystem.WarningWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
                     GlobalVariables.isErrorCommand = true;
