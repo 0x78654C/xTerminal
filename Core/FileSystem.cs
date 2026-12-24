@@ -319,6 +319,18 @@ namespace Core
         }
 
         /// <summary>
+        /// Write warning output in color Red.
+        /// </summary>
+        /// <param name="text"></param>
+        public static void WarningWriteLine(object data)
+        {
+            ConsoleColor currentForeground = Console.ForegroundColor;
+            Console.ForegroundColor = ConsoleColor.DarkYellow;
+            Console.Error.WriteLine($"Warning: {data}");
+            Console.ForegroundColor = currentForeground;
+        }
+
+        /// <summary>
         /// Write success message.
         /// </summary>
         /// <param name="data"></param>
