@@ -25,7 +25,7 @@ namespace xUninstaller
 
 
         private static string s_installPath = $@"{Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)}\Programs\xTerminal";
-        private static string s_profilePath = $@"{Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)}\xTerminal";
+        private static string s_profilePath = $@"{Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)}\xTerminal\Error\";
         private static string s_desktopFolder = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
         private static string s_shortcuDesktop = Path.Combine(s_desktopFolder, "xTerminal.lnk");
         private static string s_shortcutStartMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs", $"xTerminal.lnk");
