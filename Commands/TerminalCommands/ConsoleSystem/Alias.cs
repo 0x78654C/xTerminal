@@ -93,7 +93,8 @@ namespace Commands.TerminalCommands.ConsoleSystem
             string commandAlias = arg.SplitByText("-add ", 1);
             if (commandAlias.Contains("*"))
             {
-                string commandName = commandAlias.Split('*')[0].Trim();
+                var splitCommand = commandAlias.Split('*');
+                string commandName = splitCommand[0];
                 if (commandName.Length < 2)
                 {
                     FileSystem.WarningWriteLine("Command name should be at least 2 characters long!");
@@ -107,7 +108,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
-                string command = ParseAlias(commandAlias);
+                string command = splitCommand[1];
                 if (File.Exists(aliasJsonFile) && CheckCommandName(aliasJsonFile, commandName))
                 {
                     FileSystem.WarningWriteLine($"{commandName} alias command already exist!");
@@ -179,9 +180,10 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
-                string commandName = updateAliasCommand.Split().First();
+                var splitCommand = updateAliasCommand.Split('*');
+                string commandName = splitCommand[0];
                 var commandLeng = commandName.Length;
-                string command = updateAliasCommand.Substring(commandLeng + 1).Trim();
+                string command = splitCommand[1];
                 if (!CheckCommandName(aliasJsonFile, commandName))
                 {
                     FileSystem.WarningWriteLine($"{commandName} does not exist!");
@@ -196,7 +198,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     return;
                 }
                 DeleteCommand(commandName, aliasJsonFile, false);
-                Json.UpdateJsonFile(aliasJsonFile, new AliasC { CommandName = commandName, Command = command.Substring(1).Trim() });
+                Json.UpdateJsonFile(aliasJsonFile, new AliasC { CommandName = commandName, Command = command});
                 FileSystem.SuccessWriteLine($"Alias command '{commandName}' was updated!");
             }
             else
@@ -204,17 +206,6 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 GlobalVariables.isErrorCommand = true;
                 FileSystem.WarningWriteLine("Name should be separated from command with * , example: name*command to use");
             }
-        }
-
-        /// <summary>
-        /// Parse alias command name from command to run.
-        /// </summary>
-        /// <param name="alias"></param>
-        /// <returns></returns>
-        private static string ParseAlias(string alias)
-        {
-            var command = alias.Split('*')[0];
-            return alias.SplitByText($"{command}*", 1);
         }
 
         /// <summary>
