@@ -24,8 +24,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using Json = Core.SystemTools.JsonManage;
 using ProccessManage = Core.SystemTools.ProcessStart;
 using SetConsoleColor = Core.SystemTools.UI;
 using SystemCmd = Core.Commands.SystemCommands;
@@ -46,6 +46,7 @@ namespace Shell
         private static string s_historyFilePath = GlobalVariables.terminalWorkDirectory;
         private static string s_passwordManagerDirectory = GlobalVariables.passwordManagerDirectory;
         private static string s_backgroundCommandsPidList = GlobalVariables.bgProcessListFile;
+        private static string s_aliasFile = GlobalVariables.aliasFile;
         private static List<string> s_listReg = new List<string>() { "UI" };
         private static string s_historyFile = GlobalVariables.historyFile;
         private static string s_addonDir = GlobalVariables.addonDirectory;
@@ -62,7 +63,6 @@ namespace Shell
         private static int s_ctrlKey = 1;
         private static int s_xKey = 0;
         private static string s_terminalTitle = $"xTerminal {Application.ProductVersion}";
-        private static string s_aliasFile = GlobalVariables.aliasFile;
         private static bool s_isCDVisible = true;
         private static List<string> _history = new List<string>();
         public static bool HistoryEnabled { get; set; }
@@ -119,6 +119,10 @@ namespace Shell
             // Creating the addon directory for C# code script scomands if not exist.
             if (!Directory.Exists(s_addonDir))
                 Directory.CreateDirectory(s_addonDir);
+
+            // Creating the alias file with empty command.
+            if (!File.Exists(s_aliasFile))
+                Json.UpdateJsonFile(s_aliasFile, new AliasC { CommandName = "", Command = "" });
 
             //reading current location
             s_currentDirectory = File.ReadAllText(GlobalVariables.currentDirectory);
