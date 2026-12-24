@@ -96,27 +96,27 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 string commandName = commandAlias.Split('*')[0].Trim();
                 if (commandName.Length < 2)
                 {
-                    FileSystem.ErrorWriteLine("Command name should be at least 2 characters long!");
+                    FileSystem.WarningWriteLine("Command name should be at least 2 characters long!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
 
                 if (commandName.Length > 14)
                 {
-                    FileSystem.ErrorWriteLine("Command name should be maxim 14 characters!");
+                    FileSystem.WarningWriteLine("Command name should be maxim 14 characters!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
                 string command = ParseAlias(commandAlias);
                 if (File.Exists(aliasJsonFile) && CheckCommandName(aliasJsonFile, commandName))
                 {
-                    FileSystem.ErrorWriteLine($"{commandName} alias command already exist!");
+                    FileSystem.WarningWriteLine($"{commandName} alias command already exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
                 if (CheckCommand(aliasJsonFile, command, out string existingCommand))
                 {
-                    FileSystem.ErrorWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
+                    FileSystem.WarningWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -125,7 +125,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
             }
             else
             {
-                FileSystem.ErrorWriteLine("Name should be separated from command with * , example: name*command to use");
+                FileSystem.WarningWriteLine("Name should be separated from command with * , example: name*command to use");
                 GlobalVariables.isErrorCommand = true;
             }
         }
@@ -146,14 +146,14 @@ namespace Commands.TerminalCommands.ConsoleSystem
 
             if (!File.Exists(aliasJsonFile) && updateFlag)
             {
-                FileSystem.ErrorWriteLine("Alias file does not exist! You need to first add a command.");
+                FileSystem.WarningWriteLine("Alias file does not exist! You need to first add a command.");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
 
             if (!CheckCommandName(aliasJsonFile, delAliasCommand) && updateFlag)
             {
-                FileSystem.ErrorWriteLine($"{delAliasCommand} does not exist!");
+                FileSystem.WarningWriteLine($"{delAliasCommand} does not exist!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -175,7 +175,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
             {
                 if (!File.Exists(aliasJsonFile))
                 {
-                    FileSystem.ErrorWriteLine("Alias file does not exist! You need to first add a command.");
+                    FileSystem.WarningWriteLine("Alias file does not exist! You need to first add a command.");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -184,14 +184,14 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 string command = updateAliasCommand.Substring(commandLeng + 1).Trim();
                 if (!CheckCommandName(aliasJsonFile, commandName))
                 {
-                    FileSystem.ErrorWriteLine($"{commandName} does not exist!");
+                    FileSystem.WarningWriteLine($"{commandName} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
 
                 if (CheckCommand(aliasJsonFile, commandName, out string existingCommand))
                 {
-                    FileSystem.ErrorWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
+                    FileSystem.WarningWriteLine($"{existingCommand} is an existing command name and cannot be part of command it self!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -202,7 +202,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
             else
             {
                 GlobalVariables.isErrorCommand = true;
-                FileSystem.ErrorWriteLine("Name should be separated from command with * , example: name*command to use");
+                FileSystem.WarningWriteLine("Name should be separated from command with * , example: name*command to use");
             }
         }
 
@@ -225,7 +225,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
         {
             if (!File.Exists(aliasJsonFile))
             {
-                FileSystem.ErrorWriteLine("There are no alias commands added!");
+                FileSystem.WarningWriteLine("There are no alias commands added!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -233,12 +233,19 @@ namespace Commands.TerminalCommands.ConsoleSystem
 
             var listCommands = "";
             foreach (var ac in aliasCommands)
-                listCommands += $"{ac.CommandName} | {ac.Command}\n";
+                if (!string.IsNullOrEmpty(ac.CommandName))
+                    listCommands += $"{ac.CommandName} | {ac.Command}\n";
 
             if (GlobalVariables.isPipeCommand && GlobalVariables.pipeCmdCount > 0)
                 GlobalVariables.pipeCmdOutput = listCommands;
             else
             {
+                if (string.IsNullOrEmpty(listCommands))
+                {
+                    FileSystem.WarningWriteLine("There are no alias commands added!");
+                    GlobalVariables.isErrorCommand = true;
+                    return;
+                }
                 Console.WriteLine("List alias commands:\n");
                 Console.WriteLine(listCommands);
             }
