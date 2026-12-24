@@ -295,7 +295,7 @@ public partial class WTopTests
     public void FrameFitsTerminalAndPreservesSnapshotValues(int width, int height, int cores)
     {
         var ui = new ProcessListingUI();
-        SetField(ui, "_coreUsage", Enumerable.Repeat<double?>(100, cores).ToArray());
+        SetField(ui, "_coreUsage", Enumerable.Repeat<double?>(100, cores * 3).ToArray());
         SetField(ui, "_logicalProcessors", cores * 2);
         // Inaccessible identities exercise rendering without starting owner lookups.
         Publish(ui, Row(123, new string('x', 180), memory: 104857600, cpu: 25, started: 0));
@@ -323,13 +323,14 @@ public partial class WTopTests
     public void BothViewsShowPhysicalCoreLoadsAlongsideSystemGauges(bool tree)
     {
         var ui = new ProcessListingUI(tree);
-        SetField(ui, "_coreUsage", new double?[] { 0, 37.6, 100, null });
+        SetField(ui, "_coreUsage", new double?[] { 0, 37.6, 100, null, 12, 63, 24, 55, 100, 0 });
         SetField(ui, "_logicalProcessors", 6);
         Publish(ui, Row(20, "worker", started: 0));
 
         string frame = Regex.Replace(Frame(ui), "\x1b\\[[0-9;]*[A-Za-z]", "");
         frame.Should().Contain("4 cores / 6 threads").And.Contain("CPU  ").And.Contain("MEM  ")
             .And.Contain("worker").And.Contain("CPU%");
+        frame.Should().Contain("Thr  0").And.Contain("Thr  5");
         frame.Should().MatchRegex(@"Core 0 [^%]+   0%.*Core 1 [^%]+  38%.*Core 2 [^%]+ 100%.*Core 3 [^%]+   —");
     }
 
@@ -337,7 +338,7 @@ public partial class WTopTests
     public void CorePagesWrapWithoutMovingTheSelectedProcessAndResetOnResize()
     {
         var ui = new ProcessListingUI();
-        SetField(ui, "_coreUsage", Enumerable.Repeat<double?>(50, 8).ToArray());
+        SetField(ui, "_coreUsage", Enumerable.Repeat<double?>(50, 20).ToArray());
         SetField(ui, "_logicalProcessors", 12);
         Publish(ui, Row(10, "alpha", started: 0), Row(20, "beta", started: 0));
         Call(ui, "SelectIndex", 1);
@@ -345,7 +346,11 @@ public partial class WTopTests
 
         Compact().Should().Contain("8C/12T").And.Contain("F6").And.Contain("C0").And.NotContain("C7");
         Key(ui, ConsoleKey.F6);
-        Compact().Should().Contain("C7").And.NotContain("C0");
+        Compact().Should().Contain("C7").And.Contain("T0").And.NotContain("C0");
+        Key(ui, ConsoleKey.F6);
+        Compact().Should().Contain("T4");
+        Key(ui, ConsoleKey.F6);
+        Compact().Should().Contain("T11");
         Key(ui, ConsoleKey.F6);
         Compact().Should().Contain("C0");
         Key(ui, ConsoleKey.F6);
@@ -358,13 +363,13 @@ public partial class WTopTests
     public void PageKeysMoveByTheNumberOfVisibleProcessesBelowTheCores()
     {
         var ui = new ProcessListingUI();
-        SetField(ui, "_coreUsage", new double?[8]);
+        SetField(ui, "_coreUsage", new double?[20]);
         SetField(ui, "_logicalProcessors", 12);
         Publish(ui, Enumerable.Range(1, 30).Select(i => Row(i, $"p{i:00}", started: 0)).ToArray());
         string frame = (string)Call(ui, "BuildFrame", 80, 24)!;
-        frame.Should().Contain("p15").And.NotContain("p16");
+        frame.Should().Contain("p12").And.NotContain("p13");
         Key(ui, ConsoleKey.PageDown);
-        SelectedId(ui).Should().Be(16);
+        SelectedId(ui).Should().Be(13);
         Key(ui, ConsoleKey.PageUp);
         SelectedId(ui).Should().Be(1);
     }
@@ -377,10 +382,11 @@ public partial class WTopTests
         object?[] args = { cores, null };
         var sample = typeof(ProcessListingUI).GetMethod("SampleCores", Private)!;
         var first = (double?[])sample.Invoke(null, args)!;
-        first.Should().HaveCount(cores.Length).And.OnlyContain(load => !load.HasValue);
+        first.Length.Should().BeGreaterThanOrEqualTo(2 * cores.Length);
+        first.Should().OnlyContain(load => !load.HasValue);
         await Task.Delay(150);
         var second = (double?[])sample.Invoke(null, args)!;
-        second.Should().HaveCount(cores.Length).And.OnlyContain(load => load >= 0 && load <= 100);
+        second.Should().HaveCount(first.Length).And.OnlyContain(load => load >= 0 && load <= 100);
     }
 
     [Theory]

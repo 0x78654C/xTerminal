@@ -575,6 +575,7 @@ namespace Core.SystemTools
                 return $"{At(0, 0)}{F(C_WARN)}{B(BG_BASE)}{Clip("Terminal too small — resize to ≥ 60 × 12", Math.Max(0, W - 1))}{R}{EOL}";
             }
 
+            int physicalCount = coreUsage.Length - logicalProcessors;
             var coreLayout = CoreLayout(W, H, coreUsage.Length);
             _corePages = coreLayout.Pages;
             _corePage = Math.Min(_corePage, _corePages - 1);
@@ -610,9 +611,9 @@ namespace Core.SystemTools
                 string clock = $"{DateTime.Now:HH:mm:ss}  ·  ";
                 int rightVisible = 10 + totalCount.ToString().Length;
                 int space = W - (11 + title.Length) - rightVisible - 2;
-                string coreInfo = CoreSummary(coreUsage.Length, logicalProcessors);
+                string coreInfo = CoreSummary(physicalCount, logicalProcessors);
                 if (coreInfo.Length > space)
-                    coreInfo = CoreSummary(coreUsage.Length, logicalProcessors, compact: true);
+                    coreInfo = CoreSummary(physicalCount, logicalProcessors, compact: true);
                 if (clock.Length + coreInfo.Length > space) clock = "";
                 string right =
                     $"{F(FG_DIM)}{Faint}{Spin[spin]}{R}" +
@@ -657,7 +658,7 @@ namespace Core.SystemTools
                 _fb.Append(R).Append(EOL);
             }
 
-            DrawCoreUsage(W, coreUsage, coreLayout);
+            DrawCoreUsage(W, coreUsage, physicalCount, coreLayout);
 
             // ── Column header ──────────────────────────────────────────────
             {

@@ -60,10 +60,12 @@ namespace Core.SystemTools
             return cores.OrderBy(c => c.Group).ThenBy(c => BitOperations.TrailingZeroCount(c.Mask)).ToArray();
         }
 
-        private static ProcessorTimes[] ReadCoreTimes(CpuCore[] cores)
+        private static ProcessorTimes[] ReadCoreTimes(CpuCore[] cores, int count)
         {
             const int systemProcessorPerformanceInformation = 8;
-            var times = new ProcessorTimes[cores.Length];
+            var times = new ProcessorTimes[count];
+            // Keep individual thread counters after the physical core totals.
+            int thread = cores.Length;
             var processors = new ProcessorTimes[64];
             int stride = Marshal.SizeOf<ProcessorTimes>();
             ushort group = ushort.MaxValue;
@@ -83,6 +85,7 @@ namespace Core.SystemTools
                 {
                     int index = BitOperations.TrailingZeroCount(mask);
                     if (index >= bytes / stride) return null;
+                    times[thread++] = processors[index];
                     times[i].Idle += processors[index].Idle;
                     times[i].Kernel += processors[index].Kernel;
                     times[i].User += processors[index].User;
@@ -93,13 +96,13 @@ namespace Core.SystemTools
 
         private static double?[] SampleCores(CpuCore[] cores, ref ProcessorTimes[] previous)
         {
-            var usage = new double?[cores.Length];
+            var usage = new double?[cores.Length + cores.Sum(c => BitOperations.PopCount(c.Mask))];
             ProcessorTimes[] current;
-            try { current = ReadCoreTimes(cores); }
+            try { current = ReadCoreTimes(cores, usage.Length); }
             catch (EntryPointNotFoundException) { return usage; }
             if (current != null && previous != null)
             {
-                for (int i = 0; i < cores.Length; i++)
+                for (int i = 0; i < usage.Length; i++)
                 {
                     if (TryCalculateSystemCpu(previous[i].Idle, previous[i].Kernel, previous[i].User,
                         current[i].Idle, current[i].Kernel, current[i].User, out double load))
@@ -136,7 +139,7 @@ namespace Core.SystemTools
             return (rows, columns, (count + capacity - 1) / capacity);
         }
 
-        private void DrawCoreUsage(int width, double?[] usage, (int Rows, int Columns, int Pages) layout)
+        private void DrawCoreUsage(int width, double?[] usage, int physicalCount, (int Rows, int Columns, int Pages) layout)
         {
             int digits = Math.Max(0, usage.Length - 1).ToString().Length;
             int cellWidth = (width - 1) / layout.Columns;
@@ -148,15 +151,17 @@ namespace Core.SystemTools
                 for (int column = 0; column < layout.Columns && index < usage.Length; column++, index++)
                 {
                     double? load = usage[index];
+                    bool logical = index >= physicalCount;
+                    string number = (logical ? index - physicalCount : index).ToString();
                     _fb.Append(B(BG_TOPBAR)).Append(F(FG_DIM));
                     if (barWidth >= 4)
                     {
-                        _fb.Append("  Core ").Append(index.ToString().PadLeft(digits)).Append(' ')
+                        _fb.Append(logical ? "  Thr  " : "  Core ").Append(number.PadRight(digits)).Append(' ')
                            .Append(SparkBar(load ?? 0, barWidth, BG_TOPBAR));
                     }
                     else
                     {
-                        _fb.Append("  C").Append(index.ToString().PadRight(cellWidth - 8));
+                        _fb.Append(logical ? "  T" : "  C").Append(number.PadRight(cellWidth - 8));
                     }
                     _fb.Append(F(load.HasValue ? LoadColour(load.Value) : FG_DIM)).Append(' ')
                        .Append(load.HasValue ? load.Value.ToString("0").PadLeft(3) + "%" : "   —");
