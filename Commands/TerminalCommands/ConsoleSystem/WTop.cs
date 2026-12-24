@@ -14,6 +14,9 @@ namespace Commands.TerminalCommands.ConsoleSystem
  -h: Display this help message.
  -tree: Open in process tree view.
 
+The header shows physical cores (C) and hardware threads (T).
+Each core's usage combines its threads. A dash means usage is unavailable.
+
 Inside the wtop command:
     q / Esc / Ctrl+C : Quit the wtop interface.
     ↑/↓ : To navigate through the process list.
@@ -23,6 +26,7 @@ Inside the wtop command:
     F3  : Jump to the next search match. Empty Enter repeats the previous search.
     R   : Refresh process data immediately.
     T / F5 : Toggle flat list and process tree view.
+    F6  : Cycle through CPU cores when they don't all fit.
     ←/→ : In tree view, collapse/expand a branch or move to its parent/first child.
     Space : Toggle the selected tree branch.
     C   : Sort processes by CPU usage.

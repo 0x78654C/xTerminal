@@ -62,7 +62,7 @@ This is the full list of commands that can be used in xTerminal:
     xclip     -- Copies previous pipe command stdout to the clipboard and passes it through. Use -h for additional help.
     bc        -- Display running background commands. Use -h for additional help.
     hash      -- Display the MD5, SHA256 and SHA512 hash of a file. Use -h for additional help.
-    wtop      -- Displays a list of running processes in a terminal UI. Use -h for additional help.
+    wtop      -- Displays running processes and live per-core CPU usage. Use -h for additional help.
     ssh       -- (Wrapper for built in) SSH, or Secure Shell, is a network protocol that provides a secure, encrypted way for computers to communicate over an unsecured network. Use -h for additional help.
     env       -- Process environment variable manager: list, get, set, del, load .env, export. Use -h for additional help.
     watch     -- Re-run any command on a fixed interval with live refresh (like Linux watch). Use -h for additional help.

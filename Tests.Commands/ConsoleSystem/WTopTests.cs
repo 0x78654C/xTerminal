@@ -287,12 +287,16 @@ public partial class WTopTests
     }
 
     [Theory]
-    [InlineData(60, 12)]
-    [InlineData(80, 24)]
-    [InlineData(120, 30)]
-    public void FrameFitsTerminalAndPreservesSnapshotValues(int width, int height)
+    [InlineData(60, 12, 0)]
+    [InlineData(60, 12, 8)]
+    [InlineData(60, 12, 128)]
+    [InlineData(80, 24, 16)]
+    [InlineData(120, 30, 8)]
+    public void FrameFitsTerminalAndPreservesSnapshotValues(int width, int height, int cores)
     {
         var ui = new ProcessListingUI();
+        SetField(ui, "_coreUsage", Enumerable.Repeat<double?>(100, cores).ToArray());
+        SetField(ui, "_logicalProcessors", cores * 2);
         // Inaccessible identities exercise rendering without starting owner lookups.
         Publish(ui, Row(123, new string('x', 180), memory: 104857600, cpu: 25, started: 0));
         SetField(ui, "_inSearchMode", true);
@@ -306,9 +310,77 @@ public partial class WTopTests
             int start = moves[i].Index + moves[i].Length;
             int end = i + 1 == moves.Count ? frame.Length : moves[i + 1].Index;
             string visible = Regex.Replace(frame[start..end], "\x1b\\[[0-9;]*[mK]", "");
+            int row = int.Parse(moves[i].Groups[1].Value);
+            row.Should().BeInRange(1, height);
             int column = int.Parse(moves[i].Groups[2].Value);
             (visible.Length + column - 1).Should().BeLessThanOrEqualTo(width, $"frame segment {i} must not wrap");
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BothViewsShowPhysicalCoreLoadsAlongsideSystemGauges(bool tree)
+    {
+        var ui = new ProcessListingUI(tree);
+        SetField(ui, "_coreUsage", new double?[] { 0, 37.6, 100, null });
+        SetField(ui, "_logicalProcessors", 6);
+        Publish(ui, Row(20, "worker", started: 0));
+
+        string frame = Regex.Replace(Frame(ui), "\x1b\\[[0-9;]*[A-Za-z]", "");
+        frame.Should().Contain("4 cores / 6 threads").And.Contain("CPU  ").And.Contain("MEM  ")
+            .And.Contain("worker").And.Contain("CPU%");
+        frame.Should().MatchRegex(@"Core 0 [^%]+   0%.*Core 1 [^%]+  38%.*Core 2 [^%]+ 100%.*Core 3 [^%]+   —");
+    }
+
+    [Fact]
+    public void CorePagesWrapWithoutMovingTheSelectedProcessAndResetOnResize()
+    {
+        var ui = new ProcessListingUI();
+        SetField(ui, "_coreUsage", Enumerable.Repeat<double?>(50, 8).ToArray());
+        SetField(ui, "_logicalProcessors", 12);
+        Publish(ui, Row(10, "alpha", started: 0), Row(20, "beta", started: 0));
+        Call(ui, "SelectIndex", 1);
+        string Compact() => (string)Call(ui, "BuildFrame", 60, 12)!;
+
+        Compact().Should().Contain("8C/12T").And.Contain("F6").And.Contain("C0").And.NotContain("C7");
+        Key(ui, ConsoleKey.F6);
+        Compact().Should().Contain("C7").And.NotContain("C0");
+        Key(ui, ConsoleKey.F6);
+        Compact().Should().Contain("C0");
+        Key(ui, ConsoleKey.F6);
+        Frame(ui).Should().Contain("Core 0").And.Contain("Core 7").And.NotContain("F6");
+        Compact().Should().Contain("C0");
+        SelectedId(ui).Should().Be(20);
+    }
+
+    [Fact]
+    public void PageKeysMoveByTheNumberOfVisibleProcessesBelowTheCores()
+    {
+        var ui = new ProcessListingUI();
+        SetField(ui, "_coreUsage", new double?[8]);
+        SetField(ui, "_logicalProcessors", 12);
+        Publish(ui, Enumerable.Range(1, 30).Select(i => Row(i, $"p{i:00}", started: 0)).ToArray());
+        string frame = (string)Call(ui, "BuildFrame", 80, 24)!;
+        frame.Should().Contain("p15").And.NotContain("p16");
+        Key(ui, ConsoleKey.PageDown);
+        SelectedId(ui).Should().Be(16);
+        Key(ui, ConsoleKey.PageUp);
+        SelectedId(ui).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task LiveCoreSamplesNeedTwoReadingsAndStayWithinPercentageBounds()
+    {
+        Array cores = (Array)Call(null, "ReadCpuCores")!;
+        cores.Length.Should().BePositive();
+        object?[] args = { cores, null };
+        var sample = typeof(ProcessListingUI).GetMethod("SampleCores", Private)!;
+        var first = (double?[])sample.Invoke(null, args)!;
+        first.Should().HaveCount(cores.Length).And.OnlyContain(load => !load.HasValue);
+        await Task.Delay(150);
+        var second = (double?[])sample.Invoke(null, args)!;
+        second.Should().HaveCount(cores.Length).And.OnlyContain(load => load >= 0 && load <= 100);
     }
 
     [Theory]

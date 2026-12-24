@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
@@ -59,6 +60,7 @@ namespace Core.SystemTools
         private readonly object _lock = new();
         private volatile bool _exitRequested;
         private int _selectedIndex;
+        private int _processPageSize = 1;
         private ProcessIdentity? _selectedIdentity;
         private bool _inSearchMode;
         private string _searchQuery = string.Empty;
@@ -207,6 +209,10 @@ namespace Core.SystemTools
             bool primed = false;
             (long Idle, long Kernel, long User) previous = default;
             bool useCounter = Environment.ProcessorCount > 64;
+            CpuCore[] cores = ReadCpuCores();
+            int logicalProcessors = cores.Sum(c => BitOperations.PopCount(c.Mask));
+            ProcessorTimes[] previousCores = null;
+            SampleCores(cores, ref previousCores);
 
             // GetSystemTimes includes idle time in kernel time. For machines with
             // more than 64 CPUs, retain the all-processor counter: GetSystemTimes
@@ -223,8 +229,11 @@ namespace Core.SystemTools
                         ProcessSnapshot[] processes = CaptureProcesses();
                         if (_exitRequested) break;
                         var memory = GetMemInfo();
+                        var coreUsage = SampleCores(cores, ref previousCores);
                         lock (_lock)
                         {
+                            _coreUsage = coreUsage;
+                            _logicalProcessors = logicalProcessors;
                             _memUsed = memory.used;
                             _memTotal = memory.total;
                             _memPct = Math.Clamp(memory.pct, 0, 100);
@@ -348,13 +357,12 @@ namespace Core.SystemTools
                     return;
                 }
 
-                int pageSize = Math.Max(1, WinSize().h - 8);
                 switch (key.Key)
                 {
                     case ConsoleKey.UpArrow: MoveSelection(-1); break;
                     case ConsoleKey.DownArrow: MoveSelection(1); break;
-                    case ConsoleKey.PageUp: MoveSelection(-pageSize); break;
-                    case ConsoleKey.PageDown: MoveSelection(pageSize); break;
+                    case ConsoleKey.PageUp: MoveSelection(-_processPageSize); break;
+                    case ConsoleKey.PageDown: MoveSelection(_processPageSize); break;
                     case ConsoleKey.Home: SelectIndex(0); break;
                     case ConsoleKey.End: SelectIndex(int.MaxValue); break;
                     case ConsoleKey.K:
@@ -375,6 +383,7 @@ namespace Core.SystemTools
                     case ConsoleKey.N: ChangeSort(SortMode.Name); break;
                     case ConsoleKey.T:
                     case ConsoleKey.F5: ToggleTreeView(); break;
+                    case ConsoleKey.F6: _corePage = (_corePage + 1) % _corePages; break;
                     case ConsoleKey.LeftArrow: NavigateTree(expand: false); break;
                     case ConsoleKey.RightArrow: NavigateTree(expand: true); break;
                     case ConsoleKey.Spacebar: ToggleSelectedBranch(); break;
@@ -526,6 +535,8 @@ namespace Core.SystemTools
         {
             ProcessSnapshot[] procs;
             double cpuPct, memPct, memUsed, memTotal;
+            double?[] coreUsage;
+            int logicalProcessors;
             int sel;
             bool searching;
             string query, statusText;
@@ -539,6 +550,8 @@ namespace Core.SystemTools
             {
                 procs = SortedProcesses();
                 cpuPct = _cpuPct;
+                coreUsage = _coreUsage;
+                logicalProcessors = _logicalProcessors;
                 memPct = _memPct;
                 memUsed = _memUsed;
                 memTotal = _memTotal;
@@ -562,11 +575,15 @@ namespace Core.SystemTools
                 return $"{At(0, 0)}{F(C_WARN)}{B(BG_BASE)}{Clip("Terminal too small — resize to ≥ 60 × 12", Math.Max(0, W - 1))}{R}{EOL}";
             }
 
-            int tableTop = 5;
+            var coreLayout = CoreLayout(W, H, coreUsage.Length);
+            _corePages = coreLayout.Pages;
+            _corePage = Math.Min(_corePage, _corePages - 1);
+            int tableTop = 4 + coreLayout.Rows;
             int bottomRule = H - 3;
             int statusRow = H - 2;
             int labelRow = H - 1;
             int tableH = Math.Max(0, bottomRule - tableTop);
+            _processPageSize = tableH;
 
             int pidW = 7;
             int cpuW = 7;
@@ -585,18 +602,25 @@ namespace Core.SystemTools
             // between them for the terminal to render, so the clock/spinner
             // no longer flicker independently of the left side.
             {
+                string title = treeView ? "Process tree" : "Process manager";
                 string left =
                     $"{B(BG_TOPBAR)}{F(C_ACCENT)}{Bold} WTOP {R}" +
-                    $"{B(BG_TOPBAR)}{F(FG_DIM)}  ·  {F(FG_PRIMARY)}{(treeView ? "Process tree" : "Process manager")}";
+                    $"{B(BG_TOPBAR)}{F(FG_DIM)}  ·  {F(FG_PRIMARY)}{title}";
 
+                string clock = $"{DateTime.Now:HH:mm:ss}  ·  ";
+                int rightVisible = 10 + totalCount.ToString().Length;
+                int space = W - (11 + title.Length) - rightVisible - 2;
+                string coreInfo = CoreSummary(coreUsage.Length, logicalProcessors);
+                if (coreInfo.Length > space)
+                    coreInfo = CoreSummary(coreUsage.Length, logicalProcessors, compact: true);
+                if (clock.Length + coreInfo.Length > space) clock = "";
                 string right =
                     $"{F(FG_DIM)}{Faint}{Spin[spin]}{R}" +
-                    $"{B(BG_TOPBAR)}{F(FG_DIM)}  {DateTime.Now:HH:mm:ss}  ·  {F(FG_PRIMARY)}{totalCount}{F(FG_DIM)} procs {R}";
+                    $"{B(BG_TOPBAR)}{F(FG_DIM)}  {clock}{F(FG_PRIMARY)}{totalCount}{F(FG_DIM)} procs {R}";
 
-                int rightVisible = 23 + totalCount.ToString().Length;
-                int rightCol = Math.Max(0, W - rightVisible);
+                int rightCol = Math.Max(0, W - rightVisible - clock.Length);
 
-                _fb.Append(At(0, 0)).Append(left).Append(EOL)
+                _fb.Append(At(0, 0)).Append(left).Append(F(C_ACCENT2)).Append(coreInfo).Append(EOL)
                    .Append(At(rightCol, 0)).Append(B(BG_TOPBAR)).Append(right);
             }
 
@@ -633,10 +657,9 @@ namespace Core.SystemTools
                 _fb.Append(R).Append(EOL);
             }
 
-            // ── Row 2 : blank separator ────────────────────────────────────
-            _fb.Append(At(0, 2)).Append(BgReset).Append(EOL);
+            DrawCoreUsage(W, coreUsage, coreLayout);
 
-            // ── Row 3 : column header ──────────────────────────────────────
+            // ── Column header ──────────────────────────────────────────────
             {
                 int aw = pidW, bw = cpuW, cw = memW - 2, dw = thrW;
 
@@ -652,7 +675,7 @@ namespace Core.SystemTools
                         : padded;
                 }
 
-                _fb.Append(At(0, 3))
+                _fb.Append(At(0, tableTop - 2))
                    .Append(B(BG_COLHDR)).Append(F(FG_DIM))
                    .Append("  ")
                    .Append("PID".PadLeft(aw)).Append("  ")
@@ -664,8 +687,8 @@ namespace Core.SystemTools
                    .Append(R).Append(EOL);
             }
 
-            // ── Row 4 : thin rule ──────────────────────────────────────────
-            _fb.Append(At(0, 4)).Append(F(FG_MUTED)).Append(BgReset)
+            // ── Thin rule ──────────────────────────────────────────────────
+            _fb.Append(At(0, tableTop - 1)).Append(F(FG_MUTED)).Append(BgReset)
                .Append(new string('─', W)).Append(R).Append(EOL);
 
             // ── Process rows ───────────────────────────────────────────────
