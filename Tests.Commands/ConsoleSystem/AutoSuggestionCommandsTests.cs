@@ -186,8 +186,62 @@ public sealed class AutoSuggestionCommandsTests : IDisposable
         (console.CursorMoves - movesBefore).Should().BeLessThanOrEqualTo(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WrappingExistingWordsInQuotes_KeepsBothQuotes(bool closingQuoteFirst)
+    {
+        AssertWrapInQuotes("i ", "was in", " here", closingQuoteFirst);
+    }
+
+    [Theory]
+    [InlineData(" tail", false)]
+    [InlineData(" tail", true)]
+    [InlineData("", false)]
+    [InlineData("", true)]
+    public void WrappingAnExistingPathInQuotes_KeepsBothQuotes(string suffix, bool closingQuoteFirst)
+    {
+        string path = Path.Combine(_completionDirectory, "some file.txt");
+        File.WriteAllText(path, "");
+        AssertWrapInQuotes("cat ", path, suffix, closingQuoteFirst);
+    }
+
+    private static void AssertWrapInQuotes(string prefix, string words, string suffix, bool closingQuoteFirst)
+    {
+        var console = new TestConsole();
+        var handler = new KeyHandler(console, null, null);
+        Type(handler, prefix + words + suffix);
+        var quote = new ConsoleKeyInfo('"', ConsoleKey.Oem7, true, false, false);
+
+        int first = closingQuoteFirst ? prefix.Length + words.Length : prefix.Length;
+        int second = closingQuoteFirst ? prefix.Length : prefix.Length + words.Length + 1;
+        for (int i = handler.Text.Length; i > first; i--)
+            Press(handler, ConsoleKey.LeftArrow);
+        handler.Handle(quote);
+
+        if (closingQuoteFirst)
+        {
+            for (int i = first + 1; i > second; i--)
+                Press(handler, ConsoleKey.LeftArrow);
+        }
+        else if (suffix.Length == 0)
+            handler.MoveCursorEnd();
+        else
+        {
+            foreach (char unused in words)
+                Press(handler, ConsoleKey.RightArrow);
+        }
+        handler.Handle(quote);
+
+        string expected = $"{prefix}\"{words}\"{suffix}";
+        handler.Text.Should().Be(expected);
+        console.Text.Should().Be(TestConsole.Prompt + expected);
+        (console.CursorTop * console.BufferWidth + console.CursorLeft)
+            .Should().Be(TestConsole.Prompt.Length + second + 1);
+    }
+
     [Fact]
-    public void EditingAQuotedPath_PreservesTheCaretWhenThePathBecomesValid()
+    public void EditingAQuotedPath_PreservesQuotesAndCaretWhenThePathBecomesValid()
     {
         string path = Path.Combine(_completionDirectory, "some file.txt");
         File.WriteAllText(path, "");
@@ -200,11 +254,31 @@ public sealed class AutoSuggestionCommandsTests : IDisposable
         Type(handler, "f");
         Type(handler, "X");
 
-        string expected = $"cat {path.Replace("some file", "some fXile")} tail";
+        string expected = $"cat \"{path.Replace("some file", "some fXile")}\" tail";
         handler.Text.Should().Be(expected);
         console.Text.Should().Be(TestConsole.Prompt + expected);
         (console.CursorTop * console.BufferWidth + console.CursorLeft)
-            .Should().Be(TestConsole.Prompt.Length + expected.Length - "ile.txt tail".Length);
+            .Should().Be(TestConsole.Prompt.Length + expected.Length - "ile.txt\" tail".Length);
+    }
+
+    [Fact]
+    public void InsertingAnEntireQuotedPathAtOnce_StillTrimsDroppedPathQuotes()
+    {
+        string path = Path.Combine(_completionDirectory, "some file.txt");
+        File.WriteAllText(path, "");
+        var console = new TestConsole();
+        var handler = new KeyHandler(console, null, null);
+        Type(handler, "cat  tail");
+        foreach (char unused in " tail")
+            Press(handler, ConsoleKey.LeftArrow);
+
+        Type(handler, $"\"{path}\"");
+        Type(handler, "!");
+
+        handler.Text.Should().Be($"cat {path}! tail");
+        console.Text.Should().Be(TestConsole.Prompt + handler.Text);
+        (console.CursorTop * console.BufferWidth + console.CursorLeft)
+            .Should().Be(TestConsole.Prompt.Length + $"cat {path}!".Length);
     }
 
     [Fact]

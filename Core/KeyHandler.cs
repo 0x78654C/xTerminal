@@ -48,6 +48,7 @@ namespace Core
     {
         private int _cursorPos;
         private int _inputStartColumn;
+        private int _insertionStart;
         private StringBuilder _text;
         private List<string> _history;
         private int _historyIndex;
@@ -83,8 +84,12 @@ namespace Core
 
         private void MoveCursorTo(int index)
         {
+            if (index == _cursorPos)
+                return;
+
             OffsetConsoleCursor(_cursorPos, index - _cursorPos);
             _cursorPos = index;
+            _insertionStart = index;
         }
 
         private void MoveCursorLeft() => MoveCursorTo(Math.Max(0, _cursorPos - 1));
@@ -102,7 +107,7 @@ namespace Core
         private void ClearLine() => WriteNewString(string.Empty);
         private void WriteNewString(string str) => ReplaceText(0, _text.Length, str);
 
-        private string ReplaceText(int start, int count, string value)
+        private void ReplaceText(int start, int count, string value)
         {
             MoveCursorTo(start);
             _text.Remove(start, count);
@@ -119,27 +124,19 @@ namespace Core
 
             // Wrapping at the bottom may have scrolled the line during the write.
             OffsetConsoleCursor(_text.Length + blanks, -tailLength - blanks);
-            return changedText;
         }
 
-        private void TrimDroppedPathQuotes(int editIndex)
+        private void TrimDroppedPathQuotes()
         {
+            // A dropped path arrives in one continuous insertion, including both quotes.
             foreach (Match match in s_quotedPathRegex.Matches(_text.ToString()))
             {
-                if (match.Index > editIndex)
-                    return;
-                if (editIndex >= match.Index + match.Length)
+                if (match.Index < _insertionStart || match.Index + match.Length != _cursorPos)
                     continue;
 
-                string contents = match.Groups[1].Value;
-                string path = contents.Trim();
+                string path = match.Groups[1].Value.Trim();
                 if (IsExistingWindowsPath(path))
-                {
-                    int pathStart = match.Groups[1].Index + contents.Length - contents.TrimStart().Length;
-                    int caret = match.Index + Math.Clamp(_cursorPos - pathStart, 0, path.Length);
                     ReplaceText(match.Index, match.Length, path);
-                    MoveCursorTo(caret);
-                }
                 return;
             }
         }
@@ -466,6 +463,8 @@ namespace Core
             if (action != null)
             {
                 action.Invoke();
+                // History, completion and deletion can replace text without moving the caret.
+                _insertionStart = _cursorPos;
             }
             else
             {
@@ -474,10 +473,9 @@ namespace Core
                 // into the prompt area.
                 if (!char.IsControl(_keyInfo.KeyChar))
                 {
-                    int editIndex = _cursorPos;
-                    string changedText = ReplaceText(editIndex, 0, _keyInfo.KeyChar.ToString());
-                    if (changedText.Contains('"'))
-                        TrimDroppedPathQuotes(editIndex);
+                    ReplaceText(_cursorPos, 0, _keyInfo.KeyChar.ToString());
+                    if (_keyInfo.KeyChar == '"')
+                        TrimDroppedPathQuotes();
                 }
             }
         }
