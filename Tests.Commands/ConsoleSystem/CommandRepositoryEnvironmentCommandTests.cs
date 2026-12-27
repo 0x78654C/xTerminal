@@ -9,11 +9,13 @@ using Xunit;
 namespace Tests.Commands.ConsoleSystem;
 
 [SupportedOSPlatform("Windows")]
+[Collection("TermXT interpreter")]
 public sealed class CommandRepositoryEnvironmentCommandTests : IDisposable
 {
     private readonly string _tempDir;
     private readonly string _aliasFile;
     private readonly string _savedAliasFile;
+    private readonly bool _savedError = GlobalVariables.isErrorCommand;
 
     public CommandRepositoryEnvironmentCommandTests()
     {
@@ -32,6 +34,7 @@ public sealed class CommandRepositoryEnvironmentCommandTests : IDisposable
     public void Dispose()
     {
         GlobalVariables.aliasFile = _savedAliasFile;
+        GlobalVariables.isErrorCommand = _savedError;
         GlobalVariables.aliasParameters = string.Empty;
         GlobalVariables.aliasRunFlag = false;
         GlobalVariables.aliasInParameter.Clear();
@@ -62,5 +65,23 @@ public sealed class CommandRepositoryEnvironmentCommandTests : IDisposable
         command.Should().NotBeNull();
         command!.Name.Should().Be("echo");
         GlobalVariables.aliasParameters.Should().Be("echo alias-ran");
+    }
+
+    [Theory]
+    [InlineData("-add", "files*echo *.txt", "echo *.txt")]
+    [InlineData("-update", "files * echo *.txt *backup*.log", "echo *.txt *backup*.log")]
+    public void GetCommand_AliasPreservesWildcardsAfterFirstSeparator(string option, string definition, string expected)
+    {
+        var initial = option == "-update"
+            ? new[] { new AliasC { CommandName = "files", Command = "echo old" } }
+            : Array.Empty<AliasC>();
+        JsonManage.CreateJsonFile(_aliasFile, initial);
+
+        string input = $"alias {option} {definition}";
+        CommandRepository.GetCommand(input)!.Execute(input);
+
+        GlobalVariables.isErrorCommand.Should().BeFalse();
+        CommandRepository.GetCommand("files")!.Name.Should().Be("echo");
+        GlobalVariables.aliasParameters.Should().Be(expected);
     }
 }

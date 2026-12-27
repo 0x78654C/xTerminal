@@ -15,7 +15,6 @@ namespace Commands.TerminalCommands.ConsoleSystem
         /* Alias commands manager. */
 
         public string Name => "alias";
-        private static string s_aliasFile = GlobalVariables.aliasFile;
         private static List<string> s_paramList = new List<string> { "-del", "-add", "-list", "-clear", "-update" };
         private static string s_helpMessage = @"Usage of alias commands:
 
@@ -60,21 +59,22 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 }
 
                 GlobalVariables.isErrorCommand = false;
+                string aliasFile = GlobalVariables.aliasFile;
 
                 if (args.StartsWith("-add"))
-                    AddCommand(args, s_aliasFile);
+                    AddCommand(args, aliasFile);
 
                 if (args.StartsWith("-del"))
-                    DeleteCommand(args, s_aliasFile, true);
+                    DeleteCommand(args, aliasFile, true);
 
                 if (args.StartsWith("-list"))
-                    ListCommands(s_aliasFile);
+                    ListCommands(aliasFile);
 
                 if (args.StartsWith("-clear"))
-                    ClearAliasCommands(s_aliasFile);
+                    ClearAliasCommands(aliasFile);
 
                 if (args.StartsWith("-update"))
-                    UpdateCommands(args, s_aliasFile);
+                    UpdateCommands(args, aliasFile);
             }
             catch (Exception e)
             {
@@ -90,10 +90,9 @@ namespace Commands.TerminalCommands.ConsoleSystem
         /// <param name="aliasJsonFile"></param>
         private static void AddCommand(string arg, string aliasJsonFile)
         {
-            string commandAlias = arg.SplitByText("-add ", 1);
-            if (commandAlias.Contains("*"))
+            var splitCommand = arg.SplitByText("-add ", 1).Split('*', 2);
+            if (splitCommand.Length == 2)
             {
-                var splitCommand = commandAlias.Split('*');
                 string commandName = splitCommand[0].Trim();
                 if (commandName.Length < 2)
                 {
@@ -159,7 +158,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 return;
             }
 
-            Json.DeleteJsonData<AliasC>(s_aliasFile, f => f.Where(t => t.CommandName == delAliasCommand));
+            Json.DeleteJsonData<AliasC>(aliasJsonFile, f => f.Where(t => t.CommandName == delAliasCommand));
             if (updateFlag)
                 FileSystem.SuccessWriteLine($"Alias command '{delAliasCommand}' was deleted!");
         }
@@ -171,8 +170,8 @@ namespace Commands.TerminalCommands.ConsoleSystem
         /// <param name="aliasJsonFile"></param>
         private static void UpdateCommands(string arg, string aliasJsonFile)
         {
-            string updateAliasCommand = arg.SplitByText("-update ", 1);
-            if (updateAliasCommand.Contains("*"))
+            var splitCommand = arg.SplitByText("-update ", 1).Split('*', 2);
+            if (splitCommand.Length == 2)
             {
                 if (!File.Exists(aliasJsonFile))
                 {
@@ -180,9 +179,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
-                var splitCommand = updateAliasCommand.Split('*');
                 string commandName = splitCommand[0].Trim();
-                var commandLeng = commandName.Length;
                 string command = splitCommand[1];
                 if (!CheckCommandName(aliasJsonFile, commandName))
                 {
