@@ -149,7 +149,7 @@ namespace Core.SystemTools
             string pathFile = FileSystem.SanitizePath(ZipName, _currentDirectory);//folder to add
             if (!File.Exists(pathFile))
             {
-                FileSystem.ErrorWriteLine($"Archive does not exist: {pathFile}");
+                FileSystem.WarningWriteLine($"Archive does not exist: {pathFile}");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -172,7 +172,7 @@ namespace Core.SystemTools
             string pathFile = FileSystem.SanitizePath(ZipName, _currentDirectory);//folder to add
             if (!File.Exists(pathFile))
             {
-                FileSystem.ErrorWriteLine($"Zip file does not exist: {pathFile}");
+                FileSystem.WarningWriteLine($"Zip file does not exist: {pathFile}");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

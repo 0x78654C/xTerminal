@@ -30,7 +30,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
             try
             {
                 if (arg == Name)
-                {
+                {   
                     FileSystem.SuccessWriteLine($"Use -h param for {Name} command usage!");
                     return;
                 }
@@ -93,7 +93,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 var fileDir = FileSystem.SanitizePath(arg.Trim(), s_currentDirectory);
                 if (!FileSystem.IsFileOrDirectoryPresent(fileDir))
                 {
-                    FileSystem.ErrorWriteLine($"Directory/File does not exist: {fileDir}");
+                    FileSystem.WarningWriteLine($"Directory/File does not exist: {fileDir}");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -117,9 +117,9 @@ namespace Commands.TerminalCommands.ConsoleSystem
             if (string.IsNullOrEmpty(data))
             {
                 if (isFile)
-                    FileSystem.ErrorWriteLine("You need specify the file name!");
+                    FileSystem.WarningWriteLine("You need specify the file name!");
                 else
-                    FileSystem.ErrorWriteLine("You need to add at least one attribute!");
+                    FileSystem.WarningWriteLine("You need to add at least one attribute!");
                 return false;
             }
             return true;

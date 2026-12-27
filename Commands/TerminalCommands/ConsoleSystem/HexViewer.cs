@@ -98,7 +98,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 {
                     if (GlobalVariables.isPipeCommand && GlobalVariables.pipeCmdCount != 0)
                     {
-                        FileSystem.ErrorWriteLine("You cannot save to file when using with pipe command!");
+                        FileSystem.WarningWriteLine("You cannot save to file when using with pipe command!");
                         GlobalVariables.isErrorCommand = true;
                     }
                     else if (GlobalVariables.isPipeCommand && GlobalVariables.pipeCmdCount == 0)

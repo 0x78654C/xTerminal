@@ -56,13 +56,13 @@ namespace Commands.TerminalCommands.DirFiles
 
             if (!File.Exists(firstFile))
             {
-                FileSystem.ErrorWriteLine($"File does not exist: {firstFile}");
+                FileSystem.WarningWriteLine($"File does not exist: {firstFile}");
                 return;
             }
 
             if (!File.Exists(secondFile))
             {
-                FileSystem.ErrorWriteLine($"File does not exist: {secondFile}");
+                FileSystem.WarningWriteLine($"File does not exist: {secondFile}");
                 return;
             }
 

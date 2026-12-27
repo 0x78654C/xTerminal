@@ -94,7 +94,7 @@ namespace Core.SystemTools
                             process.WaitForExit();
                         return;
                     }
-                    FileSystem.ErrorWriteLine($"Couldn't find file \"{input}\" to execute");
+                    FileSystem.WarningWriteLine($"Couldn't find file \"{input}\" to execute");
                     return;
                 }
                 process.Start();
@@ -197,12 +197,12 @@ namespace Core.SystemTools
                     if (string.IsNullOrEmpty(userName))
                     {
                         Console.WriteLine();
-                        FileSystem.ErrorWriteLine("User name must be provieded!");
+                        FileSystem.WarningWriteLine("User name must be provieded!");
                         return;
                     }
                     if (!s_validUserNameRegex.IsMatch(userName))
                     {
-                        FileSystem.ErrorWriteLine("Invalid username format.");
+                        FileSystem.WarningWriteLine("Invalid username format.");
                         return;
                     }
                     Console.WriteLine(input);

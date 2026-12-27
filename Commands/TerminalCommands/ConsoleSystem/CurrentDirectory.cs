@@ -46,7 +46,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                             File.WriteAllText(GlobalVariables.currentDirectory, dirCssensitive);
                             return;
                         }
-                        FileSystem.ErrorWriteLine($"Directory '{s_newLocation}'\\ does not exist!");
+                        FileSystem.WarningWriteLine($"Directory '{s_newLocation}'\\ does not exist!");
                         GlobalVariables.isErrorCommand = true;
                     }
                     else if (s_newLocation == "..")
@@ -80,7 +80,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     {
                         if(s_newLocation.Contains("/"))
                         {
-                            FileSystem.ErrorWriteLine($"Wrong path separator format!");
+                            FileSystem.WarningWriteLine($"Wrong path separator format!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -109,7 +109,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                             File.WriteAllText(GlobalVariables.currentDirectory, dirCssensitive);
                             return;
                         }
-                        FileSystem.ErrorWriteLine($"Directory '{pathCombine}' does not exist!");
+                        FileSystem.WarningWriteLine($"Directory '{pathCombine}' does not exist!");
                         GlobalVariables.isErrorCommand = true;
                     }
                     return;

@@ -55,7 +55,7 @@ Command md5 -d can be canceled with CTRL+X key combination.
                         dirPath = FileSystem.SanitizePath(dirPath, s_currentDirectory);
                         if (!Directory.Exists(dirPath))
                         {
-                            FileSystem.ErrorWriteLine($"Directory {dirPath} does not exist!");
+                            FileSystem.WarningWriteLine($"Directory {dirPath} does not exist!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -69,7 +69,7 @@ Command md5 -d can be canceled with CTRL+X key combination.
                     string dirName = FileSystem.SanitizePath(arg.SplitByText(" -d ", 1), s_currentDirectory);
                     if (!Directory.Exists(dirName))
                     {
-                        FileSystem.ErrorWriteLine($"Directory {dirName} does not exist!");
+                        FileSystem.WarningWriteLine($"Directory {dirName} does not exist!");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }

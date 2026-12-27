@@ -143,7 +143,7 @@ namespace Commands.TerminalCommands.DirFiles
 
             if (!File.Exists(sourceFile))
             {
-                FileSystem.ErrorWriteLine($"Source file '{sourceFile}' does not exist!" + Environment.NewLine);
+                FileSystem.WarningWriteLine($"Source file '{sourceFile}' does not exist!" + Environment.NewLine);
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

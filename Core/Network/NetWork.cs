@@ -323,7 +323,7 @@ namespace Core.Network
                 uint macAddrLen = (uint)macAddr.Length;
 
                 if (SendARP(BitConverter.ToInt32(dst.GetAddressBytes(), 0), 0, macAddr, ref macAddrLen) != 0)
-                    FileSystem.ErrorWriteLine("SendARP failed.");
+                    FileSystem.WarningWriteLine("SendARP failed.");
 
                 string[] str = new string[(int)macAddrLen];
                 for (int i = 0; i < macAddrLen; i++)

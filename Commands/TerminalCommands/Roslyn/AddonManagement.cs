@@ -102,7 +102,7 @@ namespace Commands.TerminalCommands.Roslyn
             string outList = "List of Add-on commands:\n\n";
             if (!Directory.Exists(addonDir))
             {
-                FileSystem.ErrorWriteLine($"Directory {addonDir} does not exist!");
+                FileSystem.WarningWriteLine($"Directory {addonDir} does not exist!");
                 GlobalVariables.isErrorCommand = true;
             }
             else
@@ -130,7 +130,7 @@ namespace Commands.TerminalCommands.Roslyn
             {
                 if (!Directory.Exists(addonDir))
                 {
-                    FileSystem.ErrorWriteLine($"Directory {addonDir} does not exist!");
+                    FileSystem.WarningWriteLine($"Directory {addonDir} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -157,7 +157,7 @@ namespace Commands.TerminalCommands.Roslyn
             {
                 if (!Directory.Exists(addonDir))
                 {
-                    FileSystem.ErrorWriteLine($"Directory {addonDir} does not exist!");
+                    FileSystem.WarningWriteLine($"Directory {addonDir} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -167,7 +167,7 @@ namespace Commands.TerminalCommands.Roslyn
 
                 if (!File.Exists(file))
                 {
-                    FileSystem.ErrorWriteLine($"File {file} does not exist!");
+                    FileSystem.WarningWriteLine($"File {file} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -176,13 +176,13 @@ namespace Commands.TerminalCommands.Roslyn
                 string command = argParse.Split('*')[0].Trim();
                 if(command.Length < 2)
                 {
-                    FileSystem.ErrorWriteLine("Command name should be at least 2 characters long!");
+                    FileSystem.WarningWriteLine("Command name should be at least 2 characters long!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
                 if(command.Length > 14)
                 {
-                    FileSystem.ErrorWriteLine($"Command name should be maxim 14 characters!");
+                    FileSystem.WarningWriteLine($"Command name should be maxim 14 characters!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -219,7 +219,7 @@ namespace Commands.TerminalCommands.Roslyn
                 ParseCode(addonDir, command);
                 if (_commandCheck)
                 {
-                    FileSystem.ErrorWriteLine($"The following Add-on does not exist: {command}");
+                    FileSystem.WarningWriteLine($"The following Add-on does not exist: {command}");
                     GlobalVariables.isErrorCommand = true;
                     _commandCheck = false;
                     return;
@@ -230,7 +230,7 @@ namespace Commands.TerminalCommands.Roslyn
                 RoslynReferenceSet referenceSet = GetRef.ReferenceSet(_codePath, _codeToRun);
                 var references = referenceSet.References;
                 foreach (string warning in referenceSet.Warnings)
-                    FileSystem.ErrorWriteLine(warning);
+                    FileSystem.WarningWriteLine(warning);
 
                 CSharpCompilation compilation = CSharpCompilation.Create(
                     assemblyName,
@@ -308,7 +308,7 @@ namespace Commands.TerminalCommands.Roslyn
 
                 if (!Directory.Exists(addonDir))
                 {
-                    FileSystem.ErrorWriteLine($"Directory {addonDir} does not exist!");
+                    FileSystem.WarningWriteLine($"Directory {addonDir} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -329,7 +329,7 @@ namespace Commands.TerminalCommands.Roslyn
                         string fileName = FileSystem.SanitizePath(fileInfo.FullName, _currentLocation);
                         if (!File.Exists(fileName))
                         {
-                            FileSystem.ErrorWriteLine($"File {fileName} does not exist!");
+                            FileSystem.WarningWriteLine($"File {fileName} does not exist!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }

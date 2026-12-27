@@ -61,7 +61,7 @@ Examples:
                     case "list": ListSnaps();        break;
                     case "del":  DeleteSnap(param); break;
                     default:
-                        FileSystem.ErrorWriteLine($"Unknown sub-command '{sub}'. Use 'snap -h' for help.");
+                        FileSystem.WarningWriteLine($"Unknown sub-command '{sub}'. Use 'snap -h' for help.");
                         GlobalVariables.isErrorCommand = true;
                         break;
                 }
@@ -126,7 +126,7 @@ Examples:
             var data = Load();
             if (!data.TryGetValue(name, out var snap))
             {
-                FileSystem.ErrorWriteLine($"Snapshot '{name}' not found. Run 'snap save {name}' first.");
+                FileSystem.WarningWriteLine($"Snapshot '{name}' not found. Run 'snap save {name}' first.");
                 return;
             }
 
@@ -244,7 +244,7 @@ Examples:
             var data = Load();
             if (!data.Remove(name))
             {
-                FileSystem.ErrorWriteLine($"Snapshot '{name}' not found.");
+                FileSystem.WarningWriteLine($"Snapshot '{name}' not found.");
                 return;
             }
             SaveToDisk(data);

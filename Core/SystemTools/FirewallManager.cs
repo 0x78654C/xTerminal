@@ -35,7 +35,7 @@ namespace Core.SystemTools
         {
             if (string.IsNullOrEmpty(roleName))
             {
-                FileSystem.ErrorWriteLine("Role name should be specified!");
+                FileSystem.WarningWriteLine("Role name should be specified!");
                 return;
             }
 
@@ -60,7 +60,7 @@ namespace Core.SystemTools
             {
                 if (protocol == 256)
                 {
-                    FileSystem.ErrorWriteLine("You cannot set local port when Protocol is set to ANY");
+                    FileSystem.WarningWriteLine("You cannot set local port when Protocol is set to ANY");
                     return;
                 }
                 firewallRule.LocalPorts = localPort;
@@ -69,7 +69,7 @@ namespace Core.SystemTools
             {
                 if (protocol == 256)
                 {
-                    FileSystem.ErrorWriteLine("You cannot set remote port when Protocol is set to ANY");
+                    FileSystem.WarningWriteLine("You cannot set remote port when Protocol is set to ANY");
                     return;
                 }
                 firewallRule.RemotePorts = remotePort;
@@ -91,7 +91,7 @@ namespace Core.SystemTools
         {
             if (!IsRulePresent(ruleName))
             {
-                FileSystem.ErrorWriteLine($"Firewall rule(s) does not exist: {ruleName}");
+                FileSystem.WarningWriteLine($"Firewall rule(s) does not exist: {ruleName}");
                 return;
             }
 
@@ -120,7 +120,7 @@ namespace Core.SystemTools
         {
             if (!IsRulePresent(ruleName))
             {
-                FileSystem.ErrorWriteLine($"Firewall rule(s) does not exist: {ruleName}");
+                FileSystem.WarningWriteLine($"Firewall rule(s) does not exist: {ruleName}");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

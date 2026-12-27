@@ -47,7 +47,7 @@ Hex signature list is based on https://en.wikipedia.org/wiki/List_of_file_signat
 
                 if (!CheckExtFile(_extFile))
                 {
-                    FileSystem.ErrorWriteLine("File ext_list.txt is not present with file type signatures. File must be located with the xTerminal executable");
+                    FileSystem.WarningWriteLine("File ext_list.txt is not present with file type signatures. File must be located with the xTerminal executable");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -65,7 +65,7 @@ Hex signature list is based on https://en.wikipedia.org/wiki/List_of_file_signat
                         CheckFileSignature(_extFile, sanitizedFileExt, true);
                     else
                     {
-                        FileSystem.ErrorWriteLine($"File {sanitizedFileExt} does not exist!");
+                        FileSystem.WarningWriteLine($"File {sanitizedFileExt} does not exist!");
                         GlobalVariables.isErrorCommand = true;
                     }
                     return;
@@ -76,7 +76,7 @@ Hex signature list is based on https://en.wikipedia.org/wiki/List_of_file_signat
                     CheckFileSignature(_extFile, sanitizedFile, false);
                 else
                 {
-                    FileSystem.ErrorWriteLine($"File {sanitizedFile} does not exist!");
+                    FileSystem.WarningWriteLine($"File {sanitizedFile} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                 }
             }

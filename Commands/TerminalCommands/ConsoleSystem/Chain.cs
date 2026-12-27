@@ -125,7 +125,7 @@ Examples:
             var data = Load();
             if (!data.TryGetValue(name, out var chain))
             {
-                FileSystem.ErrorWriteLine($"Chain '{name}' not found.");
+                FileSystem.WarningWriteLine($"Chain '{name}' not found.");
                 return;
             }
 
@@ -269,7 +269,7 @@ Examples:
             var data = Load();
             if (!data.TryGetValue(name, out var chain))
             {
-                FileSystem.ErrorWriteLine($"Chain '{name}' not found.");
+                FileSystem.WarningWriteLine($"Chain '{name}' not found.");
                 return;
             }
 

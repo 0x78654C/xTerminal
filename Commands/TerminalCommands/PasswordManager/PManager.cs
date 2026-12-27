@@ -103,12 +103,12 @@ Usage of Password Manager commands:
                 var vaultFiles = Directory.GetFiles(GlobalVariables.passwordManagerDirectory);
                 if (vaultName.Length < 3)
                 {
-                    FileSystem.ErrorWriteLine("Vault name must be at least 3 characters long!");
+                    FileSystem.WarningWriteLine("Vault name must be at least 3 characters long!");
                     GlobalVariables.isErrorCommand = true;
                 }
                 else if (string.Join("\n", vaultFiles).Contains($"{vaultName}.x"))
                 {
-                    FileSystem.ErrorWriteLine($"Vault {vaultName} already exists!");
+                    FileSystem.WarningWriteLine($"Vault {vaultName} already exists!");
                     GlobalVariables.isErrorCommand = true;
                 }
                 else
@@ -129,7 +129,7 @@ Usage of Password Manager commands:
                 Console.WriteLine();
                 if (masterPassword1 != masterPassword2)
                 {
-                    FileSystem.ErrorWriteLine("Passwords are not the same!");
+                    FileSystem.WarningWriteLine("Passwords are not the same!");
                     GlobalVariables.isErrorCommand = true;
                 }
                 else
@@ -138,7 +138,7 @@ Usage of Password Manager commands:
                 }
                 if (!PasswordValidator.ValidatePassword(masterPassword2))
                 {
-                    FileSystem.ErrorWriteLine("Password must be at least 12 characters, and must include at least one upper case letter, one lower case letter, one numeric digit, one special character and no space!");
+                    FileSystem.WarningWriteLine("Password must be at least 12 characters, and must include at least one upper case letter, one lower case letter, one numeric digit, one special character and no space!");
                     GlobalVariables.isErrorCommand = true;
                 }
                 if (CheckMaxTries())
@@ -154,7 +154,7 @@ Usage of Password Manager commands:
                     WordColorInLine("\n[+] Vault ", vaultName, " was created!\n", ConsoleColor.Cyan);
                     return;
                 }
-                FileSystem.ErrorWriteLine(sealVault + ". Check command!");
+                FileSystem.WarningWriteLine(sealVault + ". Check command!");
                 GlobalVariables.isErrorCommand = true;
             }
         }
@@ -168,7 +168,7 @@ Usage of Password Manager commands:
             string vaultName = Console.ReadLine();
             if (string.IsNullOrEmpty(vaultName))
             {
-                FileSystem.ErrorWriteLine($"You must type the vault name!");
+                FileSystem.WarningWriteLine($"You must type the vault name!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -193,7 +193,7 @@ Usage of Password Manager commands:
                 }
                 return;
             }
-            FileSystem.ErrorWriteLine($"Vault {vaultName} does not exist anymore!");
+            FileSystem.WarningWriteLine($"Vault {vaultName} does not exist anymore!");
             GlobalVariables.isErrorCommand = true;
         }
 
@@ -230,7 +230,7 @@ Usage of Password Manager commands:
             }
             if (filesCount == 0)
             {
-                FileSystem.ErrorWriteLine("There are no vaults created!");
+                FileSystem.WarningWriteLine("There are no vaults created!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -268,7 +268,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Vault does not exist!");
+                FileSystem.WarningWriteLine("Vault does not exist!");
                 FileSystem.SuccessWriteLine("Enter vault name:");
                 vault = Console.ReadLine();
             }
@@ -280,7 +280,7 @@ Usage of Password Manager commands:
             string decryptVault = Core.Encryption.AES.Decrypt(encryptedData, masterPassword);
             if (decryptVault.Contains("Error decrypting"))
             {
-                FileSystem.ErrorWriteLine("Something went wrong. Check master password or vault name!");
+                FileSystem.WarningWriteLine("Something went wrong. Check master password or vault name!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -290,7 +290,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("The length of application name should be at least 3 characters!");
+                FileSystem.WarningWriteLine("The length of application name should be at least 3 characters!");
                 FileSystem.SuccessWriteLine("Enter application name:");
                 application = Console.ReadLine();
             }
@@ -301,7 +301,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("The length of account name should be at least 3 characters!");
+                FileSystem.WarningWriteLine("The length of account name should be at least 3 characters!");
                 WordColorInLine("Enter account name for ", application, ":", ConsoleColor.Magenta);
                 account = Console.ReadLine();
             }
@@ -316,7 +316,7 @@ Usage of Password Manager commands:
                     {
                         if (outJson["site/application"] == application && outJson["account"] == account)
                         {
-                            FileSystem.ErrorWriteLine($"Vault already contains {account} account in {application} application!");
+                            FileSystem.WarningWriteLine($"Vault already contains {account} account in {application} application!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -342,7 +342,7 @@ Usage of Password Manager commands:
             }
             else
             {
-                FileSystem.ErrorWriteLine($"Vault {vault} does not exist!");
+                FileSystem.WarningWriteLine($"Vault {vault} does not exist!");
                 GlobalVariables.isErrorCommand = true;
             }
         }
@@ -355,13 +355,13 @@ Usage of Password Manager commands:
             string decryptVault = DecryptData();
             if (decryptVault.Contains("Error decrypting"))
             {
-                FileSystem.ErrorWriteLine("Something went wrong. Check master password or vault name!");
+                FileSystem.WarningWriteLine("Something went wrong. Check master password or vault name!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
             if (string.IsNullOrEmpty(decryptVault))
             {
-                FileSystem.ErrorWriteLine("There is no data saved in this vault!");
+                FileSystem.WarningWriteLine("There is no data saved in this vault!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -413,7 +413,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return string.Empty;
-                FileSystem.ErrorWriteLine("Vault does not exist!");
+                FileSystem.WarningWriteLine("Vault does not exist!");
                 FileSystem.SuccessWriteLine("Enter vault name:");
                 vault = Console.ReadLine();
             }
@@ -446,7 +446,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Vault does not exist!");
+                FileSystem.WarningWriteLine("Vault does not exist!");
                 FileSystem.SuccessWriteLine("Enter vault name:");
                 vault = Console.ReadLine();
             }
@@ -458,7 +458,7 @@ Usage of Password Manager commands:
             string decryptVault = Core.Encryption.AES.Decrypt(encryptedData, masterPassword);
             if (decryptVault.Contains("Error decrypting"))
             {
-                FileSystem.ErrorWriteLine("Something went wrong. Check master password or vault name!");
+                FileSystem.WarningWriteLine("Something went wrong. Check master password or vault name!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -468,7 +468,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Application name should not be empty!");
+                FileSystem.WarningWriteLine("Application name should not be empty!");
                 FileSystem.SuccessWriteLine("Enter application name:");
                 application = Console.ReadLine();
             }
@@ -477,7 +477,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine($"Application {application} does not exist!");
+                FileSystem.WarningWriteLine($"Application {application} does not exist!");
                 FileSystem.SuccessWriteLine("Enter application name:");
                 application = Console.ReadLine();
             }
@@ -488,7 +488,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Account name should not be empty!");
+                FileSystem.WarningWriteLine("Account name should not be empty!");
                 GlobalVariables.isErrorCommand = true;
                 WordColorInLine("Enter account name for ", application, ":", ConsoleColor.Magenta);
                 accountName = Console.ReadLine();
@@ -546,7 +546,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Vault does not exist!");
+                FileSystem.WarningWriteLine("Vault does not exist!");
                 FileSystem.SuccessWriteLine("Enter vault name:");
                 vault = Console.ReadLine();
             }
@@ -558,7 +558,7 @@ Usage of Password Manager commands:
             string decryptVault = Core.Encryption.AES.Decrypt(encryptedData, masterPassword);
             if (decryptVault.Contains("Error decrypting"))
             {
-                FileSystem.ErrorWriteLine("Something went wrong. Check master password or vault name!");
+                FileSystem.WarningWriteLine("Something went wrong. Check master password or vault name!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -568,7 +568,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Application name should not be empty!");
+                FileSystem.WarningWriteLine("Application name should not be empty!");
                 FileSystem.SuccessWriteLine("Enter application name:");
                 application = Console.ReadLine();
             }
@@ -577,7 +577,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine($"Application {application} does not exist!");
+                FileSystem.WarningWriteLine($"Application {application} does not exist!");
                 FileSystem.SuccessWriteLine("Enter application name:");
                 application = Console.ReadLine();
             }
@@ -588,7 +588,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine("Account name should not be empty!");
+                FileSystem.WarningWriteLine("Account name should not be empty!");
                 WordColorInLine("Enter account name for ", application, ":", ConsoleColor.Magenta);
                 accountName = Console.ReadLine();
             }
@@ -631,11 +631,11 @@ Usage of Password Manager commands:
                         WordColorInLine("\n[*]Password for ", accountName, " was updated!\n", ConsoleColor.Green);
                         return;
                     }
-                    FileSystem.ErrorWriteLine($"Account {accountName} does not exist!");
+                    FileSystem.WarningWriteLine($"Account {accountName} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
-                FileSystem.ErrorWriteLine($"Vault {vault} does not exist!");
+                FileSystem.WarningWriteLine($"Vault {vault} does not exist!");
                 GlobalVariables.isErrorCommand = true;
             }
         }

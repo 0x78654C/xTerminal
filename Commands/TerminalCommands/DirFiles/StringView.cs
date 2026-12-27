@@ -165,7 +165,7 @@ Commands can be canceled with CTRL+X key combination.
                         string lineCounter = arg.Split(' ')[1];
                         if (!FileSystem.IsNumberAllowed(lineCounter))
                         {
-                            FileSystem.ErrorWriteLine("Invalid parameter. You need to provide how many lines you want to display!");
+                            FileSystem.WarningWriteLine("Invalid parameter. You need to provide how many lines you want to display!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -192,7 +192,7 @@ Commands can be canceled with CTRL+X key combination.
                         string lineCounterBottom = arg.Split(' ')[1];
                         if (!FileSystem.IsNumberAllowed(lineCounterBottom))
                         {
-                            FileSystem.ErrorWriteLine("Invalid parameter. You need to provide how many lines you want to display!");
+                            FileSystem.WarningWriteLine("Invalid parameter. You need to provide how many lines you want to display!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -219,7 +219,7 @@ Commands can be canceled with CTRL+X key combination.
                         string linesRange = arg.Split(' ')[1];
                         if (!linesRange.Contains("-"))
                         {
-                            FileSystem.ErrorWriteLine("Invalid parameter. You need to provide the range of lines for data display! Example: 10-20");
+                            FileSystem.WarningWriteLine("Invalid parameter. You need to provide the range of lines for data display! Example: 10-20");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }

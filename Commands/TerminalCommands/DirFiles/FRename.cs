@@ -64,7 +64,7 @@ namespace Commands.TerminalCommands.DirFiles
                     FileSystem.SuccessWriteLine($"Directory renamed from {fileName} to {newName}");
                     return;
                 }
-                FileSystem.ErrorWriteLine("File/directory " + fileName + " does not exist!");
+                FileSystem.WarningWriteLine("File/directory " + fileName + " does not exist!");
                 GlobalVariables.isErrorCommand = true;
             }
             catch (Exception e)

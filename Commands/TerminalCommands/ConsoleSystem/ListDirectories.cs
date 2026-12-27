@@ -247,7 +247,7 @@ e - Encrypted
                 if (arg.ContainsParameter("-hl") &&
                     string.IsNullOrWhiteSpace(highlightSearchText))
                 {
-                    FileSystem.ErrorWriteLine("Check command. You must provide a text to highlight!");
+                    FileSystem.WarningWriteLine("Check command. You must provide a text to highlight!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -304,7 +304,7 @@ e - Encrypted
                         var levelParam = arg.ParameterAfter("-l").Trim();
                         if (!FileSystem.IsDigit(levelParam))
                         {
-                            FileSystem.ErrorWriteLine("The level parameter must be a number!");
+                            FileSystem.WarningWriteLine("The level parameter must be a number!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -650,7 +650,7 @@ e - Encrypted
 
             if (!Directory.Exists(s_currentDirectory))
             {
-                FileSystem.ErrorWriteLine($"Directory '{s_currentDirectory}' does not exist!");
+                FileSystem.WarningWriteLine($"Directory '{s_currentDirectory}' does not exist!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

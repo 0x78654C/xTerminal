@@ -28,7 +28,7 @@ namespace Commands.TerminalCommands.Network
             }
             else
             {
-                FileSystem.ErrorWriteLine("No internet connection!");
+                FileSystem.WarningWriteLine("No internet connection!");
                 GlobalVariables.isErrorCommand = true;
             }
         }

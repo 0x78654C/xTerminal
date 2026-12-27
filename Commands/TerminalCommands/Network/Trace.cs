@@ -70,7 +70,7 @@ Command can be canceled with CTRL+X key combination.
 
                 if (string.IsNullOrEmpty(ip))
                 {
-                    FileSystem.ErrorWriteLine("Please provide an IP address or hostname to trace!");
+                    FileSystem.WarningWriteLine("Please provide an IP address or hostname to trace!");
                     return;
                 }
                 if (!isIPv6)

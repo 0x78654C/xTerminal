@@ -30,7 +30,7 @@ namespace Core.SystemTools
             int argc;
             var argv = CommandLineToArgvW(CommandLine, out argc);
             if (argv == IntPtr.Zero)
-                FileSystem.ErrorWriteLine("Something went wrong. Check parameter!");
+                FileSystem.WarningWriteLine("Something went wrong. Check parameter!");
             try
             {
                 var args = new string[argc];

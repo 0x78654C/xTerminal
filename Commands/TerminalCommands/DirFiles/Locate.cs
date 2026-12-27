@@ -53,7 +53,7 @@ Command can be canceled with CTRL+X key combination.
 
                 if (arg == Name)
                 {
-                    FileSystem.ErrorWriteLine("You need to provide a text for search!");
+                    FileSystem.WarningWriteLine("You need to provide a text for search!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

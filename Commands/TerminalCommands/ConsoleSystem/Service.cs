@@ -69,7 +69,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
                         var isMachineUp = NetWork.PingHost(machine);
                         if (!isMachineUp)
                         {
-                            FileSystem.ErrorWriteLine($"Could not connect to {machine}. Seems down!");
+                            FileSystem.WarningWriteLine($"Could not connect to {machine}. Seems down!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -78,7 +78,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
                             serviceC.MachineName = machine;
                         else
                         {
-                            FileSystem.ErrorWriteLine("You need to provide the machine Name/IP after -r parameter!");
+                            FileSystem.WarningWriteLine("You need to provide the machine Name/IP after -r parameter!");
                             GlobalVariables.isErrorCommand = true;
                         }
                         serviceC.Run(ServiceC.ActionService.List);
@@ -164,7 +164,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
             var isMachineUp = NetWork.PingHost(machine);
             if (!isMachineUp)
             {
-                FileSystem.ErrorWriteLine($"Could not connect to {machine}. Seems down!");
+                FileSystem.WarningWriteLine($"Could not connect to {machine}. Seems down!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -177,7 +177,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
             }
             else
             {
-                FileSystem.ErrorWriteLine("You need to provide the machine Name/IP after -r parameter!");
+                FileSystem.WarningWriteLine("You need to provide the machine Name/IP after -r parameter!");
                 GlobalVariables.isErrorCommand = true;
             }
             serviceC.Run(actionService);

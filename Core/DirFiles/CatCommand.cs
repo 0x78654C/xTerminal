@@ -104,7 +104,7 @@ namespace Core.DirFiles
 
             if (string.IsNullOrEmpty(input))
             {
-                FileSystem.ErrorWriteLine("There is no data provided to search in it!");
+                FileSystem.WarningWriteLine("There is no data provided to search in it!");
                 return output.ToString();
             }
 
@@ -199,7 +199,7 @@ namespace Core.DirFiles
                             {
                                 if (!File.Exists(file))
                                 {
-                                    FileSystem.ErrorWriteLine("File " + file + " dose not exist!");
+                                    FileSystem.WarningWriteLine("File " + file + " dose not exist!");
                                     continue;
                                 }
                                 output.AppendLine(LineOutput(file, currentDir, searchString,searchType));
@@ -218,7 +218,7 @@ namespace Core.DirFiles
                         {
                             if (!File.Exists(file))
                             {
-                                FileSystem.ErrorWriteLine("File " + file + " dose not exist!");
+                                FileSystem.WarningWriteLine("File " + file + " dose not exist!");
                                 continue;
                             }
                             string o = LineOutput(file, currentDir, searchString,searchType);
@@ -261,7 +261,7 @@ namespace Core.DirFiles
                         var nFile = FileSystem.SanitizePath(file, currentDir);
                         if (!File.Exists(nFile))
                         {
-                            FileSystem.ErrorWriteLine("File " + nFile + " dose not exist!");
+                            FileSystem.WarningWriteLine("File " + nFile + " dose not exist!");
                             continue;
                         }
                         output.AppendLine(LineOutput(nFile, currentDir, searchString, searchType));
@@ -381,7 +381,7 @@ namespace Core.DirFiles
         {
             if (!File.Exists(fileName))
             {
-                FileSystem.ErrorWriteLine($"File does not exist: {fileName}");
+                FileSystem.WarningWriteLine($"File does not exist: {fileName}");
                 return false;
             }
             using (StringReader stringReader = new StringReader(fileName))
@@ -391,7 +391,7 @@ namespace Core.DirFiles
                 {
                     return true;
                 }
-                FileSystem.ErrorWriteLine("{fileName} is empty!");
+                FileSystem.WarningWriteLine("{fileName} is empty!");
                 return false;
             }
         }
@@ -495,7 +495,7 @@ namespace Core.DirFiles
             string secondLine = range.Split('-')[1];
             if (!FileSystem.IsNumberAllowed(firstLine) && !FileSystem.IsNumberAllowed(secondLine))
             {
-                FileSystem.ErrorWriteLine("Parameter invalid: You need to provide the range of lines for data display! Example: 10-20");
+                FileSystem.WarningWriteLine("Parameter invalid: You need to provide the range of lines for data display! Example: 10-20");
                 return;
             }
             int first = int.Parse(firstLine);

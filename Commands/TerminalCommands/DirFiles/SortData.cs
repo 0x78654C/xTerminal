@@ -76,7 +76,7 @@ Command running without saving to file can be canceled with CTRL+X key combinati
                     filePath = FileSystem.SanitizePath(filePath, _currentDirectory).Trim();
                     if (!File.Exists(filePath))
                     {
-                        FileSystem.ErrorWriteLine($"File {filePath} does not exist!");
+                        FileSystem.WarningWriteLine($"File {filePath} does not exist!");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -94,7 +94,7 @@ Command running without saving to file can be canceled with CTRL+X key combinati
                 filePath = FileSystem.SanitizePath(filePath, _currentDirectory).Trim();
                 if (!File.Exists(filePath))
                 {
-                    FileSystem.ErrorWriteLine($"File {filePath} does not exist!");
+                    FileSystem.WarningWriteLine($"File {filePath} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -133,7 +133,7 @@ Command running without saving to file can be canceled with CTRL+X key combinati
                     filePath = FileSystem.SanitizePath(filePath, _currentDirectory).Trim();
                     if (!File.Exists(filePath))
                     {
-                        FileSystem.ErrorWriteLine($"File {filePath} does not exist!");
+                        FileSystem.WarningWriteLine($"File {filePath} does not exist!");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -153,7 +153,7 @@ Command running without saving to file can be canceled with CTRL+X key combinati
                 filePath = FileSystem.SanitizePath(filePath, _currentDirectory).Trim();
                 if (!File.Exists(filePath))
                 {
-                    FileSystem.ErrorWriteLine($"File {filePath} does not exist!");
+                    FileSystem.WarningWriteLine($"File {filePath} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

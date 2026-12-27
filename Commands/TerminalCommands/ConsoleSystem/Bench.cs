@@ -53,7 +53,7 @@ Note: Command output is suppressed during measurement.
                     }
                     else
                     {
-                        FileSystem.ErrorWriteLine("Invalid count. Usage: bench -n <count> \"<command>\"");
+                        FileSystem.WarningWriteLine("Invalid count. Usage: bench -n <count> \"<command>\"");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -65,7 +65,7 @@ Note: Command output is suppressed during measurement.
 
                 if (string.IsNullOrWhiteSpace(command))
                 {
-                    FileSystem.ErrorWriteLine("No command provided. Usage: bench \"<command>\"");
+                    FileSystem.WarningWriteLine("No command provided. Usage: bench \"<command>\"");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -73,7 +73,7 @@ Note: Command output is suppressed during measurement.
                 var cmd = CommandRepository.GetCommand(command);
                 if (cmd == null)
                 {
-                    FileSystem.ErrorWriteLine($"Unknown command: '{command}'");
+                    FileSystem.WarningWriteLine($"Unknown command: '{command}'");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

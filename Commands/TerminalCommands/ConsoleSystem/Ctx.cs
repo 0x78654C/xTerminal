@@ -61,7 +61,7 @@ Examples:
                     case "-show": ShowCtx(param);   break;
                     case "-del":  DeleteCtx(param); break;
                     default:
-                        FileSystem.ErrorWriteLine($"Unknown sub-command '{sub}'. Use 'ctx -h' for help.");
+                        FileSystem.WarningWriteLine($"Unknown sub-command '{sub}'. Use 'ctx -h' for help.");
                         GlobalVariables.isErrorCommand = true;
                         break;
                 }

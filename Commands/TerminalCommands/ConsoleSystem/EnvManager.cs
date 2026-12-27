@@ -80,7 +80,7 @@ Examples:
                     case "-load":   LoadEnv(param.Trim(), target);    break;
                     case "-export": ExportEnv(param.Trim(), target);  break;
                     default:
-                        FileSystem.ErrorWriteLine($"Unknown sub-command '{sub}'. Use 'env -h' for help.");
+                        FileSystem.WarningWriteLine($"Unknown sub-command '{sub}'. Use 'env -h' for help.");
                         GlobalVariables.isErrorCommand = true;
                         break;
                 }

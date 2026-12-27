@@ -166,7 +166,7 @@ namespace Commands.TerminalCommands.DirFiles
                     }
                     return;
                 }
-                FileSystem.ErrorWriteLine("Only two files can be compared!");
+                FileSystem.WarningWriteLine("Only two files can be compared!");
                 GlobalVariables.isErrorCommand = true;
             }
             catch (Exception e)
