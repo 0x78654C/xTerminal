@@ -1,12 +1,16 @@
 # TermXT scripting language user manual
 
-Current version: **1.0.3**.
+Current version: **1.0.4**.
 
 TermXT runs `.xt` scripts inside xTerminal. A script can use variables,
 conditions, loops, functions, file operations and xTerminal commands.
-This edition covers runtime error locations and live editor diagnostics.
-The [1.0.2 PDF](TermXT_Scripting_Language_User_Manual_v1.0.2.pdf) and
-[1.0.0 PDF](TermXT_Scripting_Language_User_Manual_v1.0.0.pdf) remain available as older references.
+This edition explains how TermXT validates scripts, handles pipes in variable
+values and reports command failures.
+
+Earlier editions are available as PDFs for
+[1.0.3](TermXT_Scripting_Language_User_Manual_v1.0.3.pdf),
+[1.0.2](TermXT_Scripting_Language_User_Manual_v1.0.2.pdf) and
+[1.0.0](TermXT_Scripting_Language_User_Manual_v1.0.0.pdf).
 
 ## Running and checking scripts
 
@@ -279,22 +283,18 @@ each line in lines:report
 end
 ```
 
-TermXT has no indexed arrays. In the example, `colors` holds a single string.
-`each` splits it on commas and sets `{color}` to the current item. The counter
-`{i}` starts at 1. Use `lines:report` for one item per line if items contain commas.
+TermXT has no indexed arrays. Here, `each` splits the string `colors` at every
+comma, even inside quotes. It trims whitespace, skips empty items and puts each
+value in `{color}`. For items containing commas, use `lines:report` or
+`lines:{report}` to read one trimmed, nonempty line at a time.
 
-`loop` requires a positive integer. Numeric `each` ranges are inclusive, support
-ascending and descending order, and accept signed 32-bit endpoints. A range at
-either integer limit terminates without wrapping. Comma-separated iteration
-skips empty items and trims surrounding whitespace; it is not a CSV parser for
-quoted commas. `lines:report` and `lines:{report}` iterate nonempty lines of a
-variable, trimming each line.
+`loop` takes a positive integer. Numeric ranges include both endpoints and run
+in either direction without wrapping at the signed 32-bit limits. The counter
+`{i}` starts at 1. Nested loops restore the outer counter even after an error.
 
-`break` exits the innermost loop; `continue` skips to its next iteration. `return`
-inside a loop exits its function. A function cannot use `break` or `continue` to
-control a caller's loop. An inner loop restores the outer `{i}`, including when
-an error leaves the inner loop. `wait 1000` pauses for one second. `exit` stops the
-entire script, including when used in a function.
+`break` exits the innermost loop. `continue` skips to its next iteration.
+Neither can affect a caller's loop. `return` exits the function, even inside
+a loop. `wait 1000` pauses for a second. `exit` stops the entire script.
 
 ## Functions
 
@@ -308,16 +308,14 @@ call greet {person}
 print "{result}"
 ```
 
-Functions may be called before their definition. Function names are
-case-insensitive and duplicate definitions are rejected. `call` parses arguments
-before substituting variables, so `{person}` remains one argument when its value
-contains whitespace or quotes. Literal multiword arguments still need quotes.
+You can call a function before its definition. Names are case-insensitive
+and must be unique. `call` parses arguments before substitution, so `{person}`
+stays one argument even with spaces or quotes. Quote literal multiword arguments.
 
-Each call has its own positional arguments and `{argc}`. Caller arguments are
-restored on return and on failure, without a 20-argument limit. New arguments do
-not leak into the caller. Other variables remain shared. `return value` stores
-text in `{result}` and ends the function; bare `return` stores empty text. Call
-nesting is limited to 128 to prevent runaway recursion from crashing xTerminal.
+Each call has its own arguments and `{argc}`. TermXT restores all caller arguments
+on return or failure. Other variables are shared. `return value` ends the call
+and stores text in `{result}`. Bare `return` stores empty text. Calls can nest
+128 levels deep.
 
 ## Commands, pipes and errors
 
@@ -382,13 +380,14 @@ a function or nested block, even after control returns to a caller. A failing
 The runtime prefix is `[line N]`; structural checks use `Line N:` and the editor
 uses locations such as `L3:C8`.
 
-For `run`, bare commands and `capture`, a command failure flag produces
-`[line N] Command failed: command text`. TermXT shows the original command with
-placeholders intact. A command's own output or exception message can still
-include argument values. A failed pipeline points to the script line
-that invoked the pipeline, and later stages are skipped.
+When a command signals failure, `run`, bare commands and `capture` report
+`[line N] Command failed: command text` with placeholders intact. The command's
+own output or exceptions can still show values. A failed pipeline reports its
+source line and skips later stages.
 
-Save this example exactly as shown. The blank second line counts:
+### Tracing a failure through a handler
+
+Save this example exactly as shown. The blank second line counts.
 
 ```text
 # Error location demo
@@ -402,7 +401,7 @@ end
 print "After catch: {error}"
 ```
 
-With no function named `missing`, the output is:
+With no function named `missing`, the script prints three lines.
 
 ```text
   [line 4] Function 'missing' not found.
@@ -432,7 +431,7 @@ after the supplied text. `write "empty line.txt" ""` writes one empty line. Pare
 directories must already exist. File-write text supports interpolation and
 escape sequences in the script literal; substituted file contents are preserved.
 
-## Examples and changes in 1.0.3
+## Examples and changes in 1.0.4
 
 The [example directory](TermXT_Examples/) contains `greet.xt`, `countdown.xt`,
 `portcheck.xt`, `sysreport.xt`, `netaudit.xt`, and
@@ -446,25 +445,35 @@ This local demo creates `TermXT demo output.txt` in the current directory and
 demonstrates optional arguments, functions, compact/grouped conditions, quoted
 paths and recovery from a deliberate arithmetic error.
 
-### New in 1.0.3
+### New in 1.0.4
 
-Runtime error messages now carry `[line N]` in console output and
-`{error_message}`. Locations are preserved through functions, loops, nested
-handlers and re-evaluated conditions. Errors in a handler identify the handler's
-failing line. A `try` without a handler keeps the original location and avoids
-reporting the same failure twice automatically.
+TermXT validates and runs the same in-memory copy of a script. Running a file
+after `xt -check` always checks the current contents again.
 
-The editor now displays live TermXT errors and warnings from unsaved changes,
-with source line markers, header counts and a navigable F2 list. It checks
-conditions, function calls and constant expressions/arguments, and warns about
-undeclared variables, ignored assignments or arguments, ineffective waits and
-likely keyword typos. Suggestions also cover conditions and terminal commands.
+Write pipeline separators directly in the script. TermXT determines the
+stages before expanding variables and rejects an empty stage before any
+command runs. For example, given an `app.log` file in the current directory,
+this script finds lines containing `error` or `warning` and excludes debug lines.
 
-When updating scripts that log `{error_message}`, remember that the value
-includes the source line prefix. Save the message before a successful command
-or file operation clears it. Use F2 to inspect live issues, then save and run
-`xt -check` before execution. A successful structural check does not include
-all of the editor's additional diagnostics.
+```text
+set pattern = error|warning
+capture matches = grep -E {pattern} app.log | grep -v debug
+print "{matches}"
+```
+
+The first `grep` receives `error|warning` as its pattern. The pipe after
+`app.log` starts the second command. If a command signals failure, TermXT's
+`Command failed` message keeps `{pattern}` in place of its value.
+
+### Earlier changes in 1.0.3
+
+Version 1.0.3 added `[line N]` to console errors and `{error_message}`. The
+location follows the failure through functions, loops and nested handlers.
+Save the message before a successful command or file operation clears it.
+
+The editor added live diagnostics for unsaved changes, line markers and
+suggestions for conditions and terminal commands. Press **F2** to inspect
+errors and warnings. Save before using `xt -check` to check the file on disk.
 
 ### Earlier changes in 1.0.2
 
