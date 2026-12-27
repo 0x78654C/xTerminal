@@ -175,9 +175,9 @@ namespace Commands.TerminalCommands.OpenAi
                     if (!string.IsNullOrEmpty(apiKey))
                         decryptedKey = DPAPI.Decrypt(apiKey);
                 }
-                catch
+                catch(Exception ex)
                 {
-                    FileSystem.ErrorWriteLine("OpenAI/OpenRouter API key is corrputed, you need to set a new one!");
+                    FileSystem.ErrorWriteLine($"Decrypting API key: {ex.Message}");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

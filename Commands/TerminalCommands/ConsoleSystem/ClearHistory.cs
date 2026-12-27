@@ -24,9 +24,9 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     File.WriteAllText(s_historyFile, string.Empty);
                     Console.WriteLine("Command history log cleared!");
                 }
-                catch
+                catch(Exception ex)
                 {
-                    FileSystem.ErrorWriteLine("Clearing command history log failed!");
+                    FileSystem.ErrorWriteLine(ex.Message);
                     GlobalVariables.isErrorCommand = true;
                 }
                 return;

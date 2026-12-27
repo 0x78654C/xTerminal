@@ -182,7 +182,7 @@ namespace Commands.TerminalCommands.UI
             }
             catch (Exception e)
             {
-                FileSystem.ErrorWriteLine(e.ToString());
+                FileSystem.ErrorWriteLine(e.Message);
                 GlobalVariables.isErrorCommand = true;
             }
         }

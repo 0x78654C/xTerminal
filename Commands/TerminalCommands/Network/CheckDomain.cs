@@ -41,9 +41,9 @@ Example: icheck google.com
                 Console.Write($"{domain}:");
                 FileSystem.ColorConsoleTextLine(ConsoleColor.Red, " OFFLINE");
             }
-            catch
+            catch(Exception ex)
             {
-                FileSystem.ErrorWriteLine("You must specify a domain or an IP address to check. Eg.: icheck google.com");
+                FileSystem.ErrorWriteLine(ex.Message);
                 GlobalVariables.isErrorCommand = true;
             }
         }

@@ -385,8 +385,7 @@ e - Encrypted
             {
                 if (e.Message.Contains("virus"))
                 {
-                    FileSystem.ErrorWriteLine(e.Message);
-                    FileSystem.ErrorWriteLine($"Potential virused fle or unwanted file: {s_virus}");
+                    FileSystem.ErrorWriteLine($"Potential virused fle or unwanted file: {s_virus}\n{e.Message}");
                     GlobalVariables.isErrorCommand = true;
                 }
                 else

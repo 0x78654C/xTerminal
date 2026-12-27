@@ -28,9 +28,9 @@ namespace Core.Commands
             {
                 lines = File.ReadAllLines(historyFileName);
             }
-            catch
+            catch(Exception ex)
             {
-                FileSystem.ErrorWriteLine("Reading history file failed!");
+                FileSystem.ErrorWriteLine($"Reading history file failed: {ex.Message}");
                 return "";
             }
             int countLines = 0;

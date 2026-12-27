@@ -36,9 +36,9 @@ Sub directoriers must be between '{' '}' and splited by ','
                 var makeDirectory = new DirectoryMake( currentDir);
                 makeDirectory.Create(input);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                FileSystem.ErrorWriteLine("Something went wrong. Check path maybe!");
+                FileSystem.ErrorWriteLine(ex.Message);
                 GlobalVariables.isErrorCommand = true;
             }
         }

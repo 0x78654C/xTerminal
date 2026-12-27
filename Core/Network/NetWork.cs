@@ -93,9 +93,9 @@ namespace Core.Network
                 }
                 FinalReplayOutput();
             }
-            catch (TimeoutException)
+            catch (TimeoutException ex)
             {
-                FileSystem.ErrorWriteLine("Time out is to big");
+                FileSystem.ErrorWriteLine($"Time out is to big: {ex.Message}");
                 GlobalVariables.isErrorCommand = true;
                 s_failure = 0;
                 s_success = 0;

@@ -59,7 +59,7 @@ Usage of Password Manager commands:
             }
             catch (FileNotFoundException)
             {
-                FileSystem.ErrorWriteLine("Vault was not found. Check command!");
+                FileSystem.ErrorWriteLine("Vault file was not found. Check command!");
                 GlobalVariables.isErrorCommand = true;
             }
             catch (Exception e)

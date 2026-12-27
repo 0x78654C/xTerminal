@@ -35,9 +35,9 @@ namespace Commands.TerminalCommands.Network
                 else
                     FileSystem.SuccessWriteLine("Your external IP address is: " + externalIP);
             }
-            catch
+            catch(Exception ex)
             {
-                FileSystem.ErrorWriteLine("Cannot verify external IP address. Check your internet connection!");
+                FileSystem.ErrorWriteLine(ex.Message);
                 GlobalVariables.isErrorCommand = true;
             }
         }

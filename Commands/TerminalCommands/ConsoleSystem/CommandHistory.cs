@@ -113,9 +113,9 @@ namespace Commands.TerminalCommands.ConsoleSystem
             {
                 lines = File.ReadAllLines(historyFileName);
             }
-            catch
+            catch(Exception ex)
             {
-                FileSystem.ErrorWriteLine("Reading history file failed!");
+                FileSystem.ErrorWriteLine(ex.Message);
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
