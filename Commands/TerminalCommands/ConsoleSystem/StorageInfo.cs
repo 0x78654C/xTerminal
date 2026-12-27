@@ -26,7 +26,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     string pc = Console.ReadLine();
                     if (!ping.PingHost(pc))
                     {
-                        FileSystem.ErrorWriteLine($"{pc} is offline!");
+                        FileSystem.WarningWriteLine($"{pc} is offline!");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }

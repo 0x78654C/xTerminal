@@ -37,7 +37,7 @@ namespace Core
         {
             if (string.IsNullOrEmpty(IP) || string.IsNullOrEmpty(MAC) || Port == 0)
             {
-                Log.ErrorWriteLine("Parameters should not be empty!");
+                Log.WarningWriteLine("Parameters should not be empty!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -49,7 +49,7 @@ namespace Core
             int countSymbolIP = Regex.Matches(IP, "\\.").Count;
             if (countSymbolIP != 3)
             {
-                Log.ErrorWriteLine("IP address format is incorrect!");
+                Log.WarningWriteLine("IP address format is incorrect!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -57,7 +57,7 @@ namespace Core
             int countSymbolMAC = Regex.Matches(MAC, ":").Count;
             if (MAC.Length != 17 || countSymbolMAC != 5)
             {
-                Log.ErrorWriteLine("MAC address format is incorrect!");
+                Log.WarningWriteLine("MAC address format is incorrect!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -92,7 +92,7 @@ namespace Core
                 }
                 else
                 {
-                    Log.ErrorWriteLine("Remote client could not be set in broadcast mode. Please check the settings!");
+                    Log.WarningWriteLine("Remote client could not be set in broadcast mode. Please check the settings!");
                     GlobalVariables.isErrorCommand = true;
                 }
             }

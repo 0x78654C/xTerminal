@@ -191,7 +191,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
                     
                     if (string.IsNullOrEmpty(roleName))
                     {
-                        FileSystem.ErrorWriteLine("You need to add the role name. Use -h for more information!");
+                        FileSystem.WarningWriteLine("You need to add the role name. Use -h for more information!");
                         return;
                     }
 
@@ -206,7 +206,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
 
                     if (string.IsNullOrEmpty(roleName))
                     {
-                        FileSystem.ErrorWriteLine("You need to add the role name. Use -h for more information!");
+                        FileSystem.WarningWriteLine("You need to add the role name. Use -h for more information!");
                         return;
                     }
 
@@ -220,7 +220,7 @@ Note: Requires administrator privileges. (-list works with privileges as wel)
 
                     if (string.IsNullOrEmpty(roleName))
                     {
-                        FileSystem.ErrorWriteLine("You need to add the role name. Use -h for more information!");
+                        FileSystem.WarningWriteLine("You need to add the role name. Use -h for more information!");
                         return;
                     }
 

@@ -127,7 +127,7 @@ namespace Core.Updater
                             var isXupdaterRunning = ProcessStart.ProcessCheck("xUpdater");
                             if (isXupdaterRunning)
                             {
-                                FileSystem.ErrorWriteLine("xUpdater is already running. Please close it and try again!");
+                                FileSystem.WarningWriteLine("xUpdater is already running. Please close it and try again!");
                                 return;
                             }
                             ProcessStart.ProcessExecute(xUpdaterExe, pathExecutable, true, false, false, true, "");

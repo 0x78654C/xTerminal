@@ -95,7 +95,7 @@ namespace Commands.TerminalCommands.Roslyn
                 RoslynReferenceSet referenceSet = GetRef.ReferenceSet(fileName, _codeToRun);
                 var references = referenceSet.References;
                 foreach (string warning in referenceSet.Warnings)
-                    FileSystem.ErrorWriteLine(warning);
+                    FileSystem.WarningWriteLine(warning);
 
                 CSharpCompilation compilation = CSharpCompilation.Create(
                     assemblyName,
@@ -116,7 +116,7 @@ namespace Commands.TerminalCommands.Roslyn
                         foreach (Diagnostic diagnostic in failures)
                         {
                             var lineError = diagnostic.Location.GetLineSpan().StartLinePosition.Line + 1;
-                            FileSystem.ErrorWriteLine($"{diagnostic.Id}: {diagnostic.GetMessage()} -> line {lineError}");
+                            FileSystem.WarningWriteLine($"{diagnostic.Id}: {diagnostic.GetMessage()} -> line {lineError}");
                         }
                     }
                     else
@@ -204,7 +204,7 @@ namespace Commands.TerminalCommands.Roslyn
                 fileName = FileSystem.SanitizePath(fileName, _currentLocation);
                 if (!File.Exists(fileName))
                 {
-                    FileSystem.ErrorWriteLine($"File {fileName} does not exist!");
+                    FileSystem.WarningWriteLine($"File {fileName} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

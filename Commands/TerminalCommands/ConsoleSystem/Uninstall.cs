@@ -64,7 +64,7 @@ Note: Some uninstallers require administrator privileges and may show their own 
                 var appName = GetApplicationName(parameters);
                 if (string.IsNullOrWhiteSpace(appName))
                 {
-                    FileSystem.ErrorWriteLine("Application name is required. Use -h for more information!");
+                    FileSystem.WarningWriteLine("Application name is required. Use -h for more information!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -347,14 +347,14 @@ Note: Some uninstallers require administrator privileges and may show their own 
 
             if (matches.Count == 0)
             {
-                FileSystem.ErrorWriteLine($"Application '{appName}' was not found. Use 'uninstall -list' to see installed applications.");
+                FileSystem.WarningWriteLine($"Application '{appName}' was not found. Use 'uninstall -list' to see installed applications.");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
 
             if (matches.Count > 1)
             {
-                FileSystem.ErrorWriteLine($"More than one application matched '{appName}'. Use the exact application name:");
+                FileSystem.WarningWriteLine($"More than one application matched '{appName}'. Use the exact application name:");
                 foreach (var app in matches.Take(20))
                     Console.WriteLine($"  {app.DisplayName}");
 
@@ -372,7 +372,7 @@ Note: Some uninstallers require administrator privileges and may show their own 
 
             if (string.IsNullOrWhiteSpace(uninstallString))
             {
-                FileSystem.ErrorWriteLine($"Application '{selectedApp.DisplayName}' does not provide an uninstall command.");
+                FileSystem.WarningWriteLine($"Application '{selectedApp.DisplayName}' does not provide an uninstall command.");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
@@ -386,7 +386,7 @@ Note: Some uninstallers require administrator privileges and may show their own 
 
             if (!TrySplitCommandLine(uninstallString, out var fileName, out var arguments))
             {
-                FileSystem.ErrorWriteLine($"Could not parse uninstall command for '{displayName}'.");
+                FileSystem.WarningWriteLine($"Could not parse uninstall command for '{displayName}'.");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

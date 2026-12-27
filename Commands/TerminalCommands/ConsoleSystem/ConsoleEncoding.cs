@@ -75,7 +75,7 @@ Default input/output encoding for xTerminal is UTF-8.
                 FileSystem.SuccessWriteLine($"Console encoding set to: {Console.InputEncoding.EncodingName}");
                 return;
             }
-            FileSystem.ErrorWriteLine("The encode type is not part of the lis. Use -h for more information!");
+            FileSystem.WarningWriteLine("The encode type is not part of the list. Use -h for more information!");
             GlobalVariables.isErrorCommand = true;
         }
     }

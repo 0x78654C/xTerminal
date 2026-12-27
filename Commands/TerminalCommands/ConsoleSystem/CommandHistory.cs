@@ -68,7 +68,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     }
                     else
                     {
-                        FileSystem.ErrorWriteLine("You need to se size for history command limit store!");
+                        FileSystem.WarningWriteLine("You need to se size for history command limit store!");
                         GlobalVariables.isErrorCommand = true;
                     }
                     return;
@@ -103,7 +103,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
 
             if (linesNumber < 0)
             {
-                FileSystem.ErrorWriteLine("Check command again. You cannot use negative numbers!");
+                FileSystem.WarningWriteLine("Check command again. You cannot use negative numbers!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

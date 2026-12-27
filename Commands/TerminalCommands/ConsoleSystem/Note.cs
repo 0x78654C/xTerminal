@@ -62,7 +62,7 @@ Examples:
                             DeleteNote(id);
                         else
                         {
-                            FileSystem.ErrorWriteLine("Invalid ID. Usage: note del <id>");
+                            FileSystem.WarningWriteLine("Invalid ID. Usage: note del <id>");
                             GlobalVariables.isErrorCommand = true;
                         }
                         break;
@@ -70,7 +70,7 @@ Examples:
                         ClearNotes();
                         break;
                     default:
-                        FileSystem.ErrorWriteLine($"Unknown sub-command '{sub}'. Use 'note -h' for help.");
+                        FileSystem.WarningWriteLine($"Unknown sub-command '{sub}'. Use 'note -h' for help.");
                         GlobalVariables.isErrorCommand = true;
                         break;
                 }
@@ -119,7 +119,7 @@ Examples:
         {
             if (string.IsNullOrWhiteSpace(text))
             {
-                FileSystem.ErrorWriteLine("Note text cannot be empty.");
+                FileSystem.WarningWriteLine("Note text cannot be empty.");
                 return;
             }
             var notes  = Load();
@@ -167,7 +167,7 @@ Examples:
             notes.RemoveAll(n => n.Id == id);
             if (notes.Count == before)
             {
-                FileSystem.ErrorWriteLine($"Note #{id} not found.");
+                FileSystem.WarningWriteLine($"Note #{id} not found.");
                 return;
             }
             Save(notes);

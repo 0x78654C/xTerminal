@@ -62,16 +62,16 @@ Parameters:
                     FileSystem.SuccessWriteLine("Your New editor is: " + set);
                     return;
                 }
-                FileSystem.ErrorWriteLine($"File {set} does not exist!");
+                FileSystem.WarningWriteLine($"File {set} does not exist!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
-            catch
+            catch(Exception e)
             {
                 file = FileSystem.SanitizePath(file, dlocation);
                 if (string.IsNullOrEmpty(file))
                 {
-                    FileSystem.ErrorWriteLine("You must type name of the file to be edited!");
+                    FileSystem.ErrorWriteLine(e.Message);
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

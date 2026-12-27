@@ -89,7 +89,7 @@ Examples:
             }
             catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is UnauthorizedAccessException)
             {
-                Console.Error.WriteLine("grep: " + ex.Message);
+                FileSystem.ErrorWriteLine("grep: " + ex.Message);
                 GlobalVariables.isErrorCommand = true;
             }
             finally

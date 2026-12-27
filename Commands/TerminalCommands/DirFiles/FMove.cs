@@ -123,13 +123,13 @@ namespace Commands.TerminalCommands.DirFiles
             destinationFile = FileSystem.SanitizePath(destinationFile, currentLocation);
             if(sourceFile == destinationFile)
             {
-                FileSystem.ErrorWriteLine($"The source and destination file path are the same!" + Environment.NewLine);
+                FileSystem.WarningWriteLine($"The source and destination file path are the same!" + Environment.NewLine);
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
             if (!File.Exists(sourceFile))
             {
-                FileSystem.ErrorWriteLine($"Source file '{sourceFile}' does not exist!" + Environment.NewLine);
+                FileSystem.WarningWriteLine($"Source file '{sourceFile}' does not exist!" + Environment.NewLine);
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

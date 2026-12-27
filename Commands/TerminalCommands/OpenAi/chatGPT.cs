@@ -53,7 +53,7 @@ namespace Commands.TerminalCommands.OpenAi
                     var ollama = new OllamaLLM();
                     if (!ollama.IsOllamaInstalled())
                     {
-                        FileSystem.ErrorWriteLine("Ollama is not installed on this machine!");
+                        FileSystem.WarningWriteLine("Ollama is not installed on this machine!");
                         return;
                     }
                     var list = string.Join("\n", ollama.LocalModels());
@@ -70,13 +70,13 @@ namespace Commands.TerminalCommands.OpenAi
                     var ollama = new OllamaLLM();
                     if (!ollama.IsOllamaInstalled())
                     {
-                        FileSystem.ErrorWriteLine("Ollama is not installed on this machine!");
+                        FileSystem.WarningWriteLine("Ollama is not installed on this machine!");
                         return;
                     }
                     var model = arg.SplitByText("-sm", 1).Trim();
                     if (string.IsNullOrEmpty(model))
                     {
-                        FileSystem.ErrorWriteLine("You must enter the Ollama model name!");
+                        FileSystem.WarningWriteLine("You must enter the Ollama model name!");
                         return;
                     }
                     RegistryManagement.regKey_WriteSubkey(GlobalVariables.regKeyName, GlobalVariables.regOllama_Model, model);
@@ -89,13 +89,13 @@ namespace Commands.TerminalCommands.OpenAi
                     var ollama = new OllamaLLM();
                     if (!ollama.IsOllamaInstalled())
                     {
-                        FileSystem.ErrorWriteLine("Ollama is not installed on this machine!");
+                        FileSystem.WarningWriteLine("Ollama is not installed on this machine!");
                         return;
                     }
                     var currentModel = RegistryManagement.regKey_Read(GlobalVariables.regKeyName, GlobalVariables.regOllama_Model);
                     if (string.IsNullOrEmpty(currentModel))
                     {
-                        FileSystem.ErrorWriteLine($"There is no Ollama model set!");
+                        FileSystem.WarningWriteLine($"There is no Ollama model set!");
                         return;
                     }
                     FileSystem.SuccessWriteLine($"Current Ollama model in use: '{currentModel}'");
@@ -107,19 +107,19 @@ namespace Commands.TerminalCommands.OpenAi
                     var ollama = new OllamaLLM();
                     if (!ollama.IsOllamaInstalled())
                     {
-                        FileSystem.ErrorWriteLine("Ollama is not installed on this machine!");
+                        FileSystem.WarningWriteLine("Ollama is not installed on this machine!");
                         return;
                     }
                     var oQuestion = arg.SplitByText("-o", 1).Trim();
                     if (string.IsNullOrEmpty(oQuestion))
                     {
-                        FileSystem.ErrorWriteLine("You need to provide a question!");
+                        FileSystem.WarningWriteLine("You need to provide a question!");
                         return;
                     }
                     var model = RegistryManagement.regKey_Read(GlobalVariables.regKeyName, GlobalVariables.regOllama_Model);
                     if (string.IsNullOrEmpty(model))
                     {
-                        FileSystem.ErrorWriteLine($"There is no Ollama model set!");
+                        FileSystem.WarningWriteLine($"There is no Ollama model set!");
                         return;
                     }
                     GetOllamaAIData(oQuestion, model).Wait();
@@ -147,7 +147,7 @@ namespace Commands.TerminalCommands.OpenAi
                     var model = arg.SplitByText("-setmodel", 1).Trim();
                     if (string.IsNullOrEmpty(model))
                     {
-                        FileSystem.ErrorWriteLine("You must enter the OpenAI/OpenRouter model name!");
+                        FileSystem.WarningWriteLine("You must enter the OpenAI/OpenRouter model name!");
                         return;
                     }
                     RegistryManagement.regKey_WriteSubkey(GlobalVariables.regKeyName, GlobalVariables.regOpenAI_Model, model);
@@ -161,7 +161,7 @@ namespace Commands.TerminalCommands.OpenAi
                     var currentModel = RegistryManagement.regKey_Read(GlobalVariables.regKeyName, GlobalVariables.regOpenAI_Model);
                     if (string.IsNullOrEmpty(currentModel))
                     {
-                        FileSystem.ErrorWriteLine($"There is no OpenAI/OpenRouter model set!");
+                        FileSystem.WarningWriteLine($"There is no OpenAI/OpenRouter model set!");
                         return;
                     }
                     FileSystem.SuccessWriteLine($"Current OpenAI/OpenRouter model in use: '{currentModel}'");
@@ -175,15 +175,15 @@ namespace Commands.TerminalCommands.OpenAi
                     if (!string.IsNullOrEmpty(apiKey))
                         decryptedKey = DPAPI.Decrypt(apiKey);
                 }
-                catch(Exception ex)
+                catch
                 {
-                    FileSystem.ErrorWriteLine($"Decrypting API key: {ex.Message}");
+                    FileSystem.ErrorWriteLine("OpenAI/OpenRouter API key is corrputed, you need to set a new one!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
                 if (string.IsNullOrEmpty(decryptedKey))
                 {
-                    FileSystem.ErrorWriteLine("No OpenAI/OpenRouter API key was found. Use -setKey to store your API key!");
+                    FileSystem.WarningWriteLine("No OpenAI/OpenRouter API key was found. Use -setKey to store your API key!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -191,7 +191,7 @@ namespace Commands.TerminalCommands.OpenAi
 
                 if (string.IsNullOrWhiteSpace(question))
                 {
-                    FileSystem.ErrorWriteLine("You need to provide a question!");
+                    FileSystem.WarningWriteLine("You need to provide a question!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

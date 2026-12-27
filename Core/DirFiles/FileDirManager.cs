@@ -19,7 +19,7 @@ namespace Core
 
             if (!dir.Exists)
             {
-                FileSystem.ErrorWriteLine($"Source directory not found: {dir.FullName}");
+                FileSystem.WarningWriteLine($"Source directory not found: {dir.FullName}");
                 return;
             }
             DirectoryInfo[] dirs = dir.GetDirectories();
@@ -51,7 +51,7 @@ namespace Core
         {
             if (!directory.Exists)
             {
-                FileSystem.ErrorWriteLine($"Directory '{directory}' does not exist!");
+                FileSystem.WarningWriteLine($"Directory '{directory}' does not exist!");
                 return;
             }
 

@@ -21,7 +21,7 @@ namespace Commands.TerminalCommands.DirFiles
             {
                 if (arg == Name)
                 {
-                    FileSystem.ErrorWriteLine("No file name provided.");
+                    FileSystem.WarningWriteLine("No file name provided.");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

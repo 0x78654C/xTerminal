@@ -40,7 +40,7 @@ namespace Core.SystemTools
                     FileSystem.SuccessWriteLine(outData);
                 }
                 else
-                    FileSystem.ErrorWriteLine($"Command {commandFirst} has not started!");
+                    FileSystem.WarningWriteLine($"Command {commandFirst} has not started!");
             }
         }
     }

@@ -80,7 +80,7 @@ Examples:
                     case "-load":   LoadEnv(param.Trim(), target);    break;
                     case "-export": ExportEnv(param.Trim(), target);  break;
                     default:
-                        FileSystem.ErrorWriteLine($"Unknown sub-command '{sub}'. Use 'env -h' for help.");
+                        FileSystem.WarningWriteLine($"Unknown sub-command '{sub}'. Use 'env -h' for help.");
                         GlobalVariables.isErrorCommand = true;
                         break;
                 }
@@ -134,10 +134,10 @@ Examples:
 
         private static void GetVar(string name, EnvironmentVariableTarget target)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: env -get <NAME>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: env -get <NAME>"); return; }
             string val = Environment.GetEnvironmentVariable(name, target);
             if (val == null)
-                FileSystem.ErrorWriteLine($"[{TargetLabel(target)}] Variable '{name}' not found.");
+                FileSystem.WarningWriteLine($"[{TargetLabel(target)}] Variable '{name}' not found.");
             else
             {
                 FileSystem.ColorConsoleText(ConsoleColor.DarkGray, $"  [{TargetLabel(target)}] ");
@@ -151,7 +151,7 @@ Examples:
             string[] kv = param.Split(' ', 2);
             if (kv.Length < 2 || string.IsNullOrWhiteSpace(kv[0]))
             {
-                FileSystem.ErrorWriteLine("Usage: env -set <NAME> <VALUE>");
+                FileSystem.WarningWriteLine("Usage: env -set <NAME> <VALUE>");
                 return;
             }
             Environment.SetEnvironmentVariable(kv[0], kv[1], target);
@@ -160,10 +160,10 @@ Examples:
 
         private static void DelVar(string name, EnvironmentVariableTarget target)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: env -del <NAME>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: env -del <NAME>"); return; }
             if (Environment.GetEnvironmentVariable(name, target) == null)
             {
-                FileSystem.ErrorWriteLine($"[{TargetLabel(target)}] Variable '{name}' not found.");
+                FileSystem.WarningWriteLine($"[{TargetLabel(target)}] Variable '{name}' not found.");
                 return;
             }
             Environment.SetEnvironmentVariable(name, null, target);
@@ -175,7 +175,7 @@ Examples:
             string[] kv = param.Split(' ', 2);
             if (kv.Length < 2 || string.IsNullOrWhiteSpace(kv[0]) || string.IsNullOrWhiteSpace(kv[1]))
             {
-                FileSystem.ErrorWriteLine("Usage: env -addval <NAME> <VALUE>");
+                FileSystem.WarningWriteLine("Usage: env -addval <NAME> <VALUE>");
                 return;
             }
             string name    = kv[0].Trim();
@@ -199,7 +199,7 @@ Examples:
             string[] kv = param.Split(' ', 2);
             if (kv.Length < 2 || string.IsNullOrWhiteSpace(kv[0]) || string.IsNullOrWhiteSpace(kv[1]))
             {
-                FileSystem.ErrorWriteLine("Usage: env -delval <NAME> <VALUE>");
+                FileSystem.WarningWriteLine("Usage: env -delval <NAME> <VALUE>");
                 return;
             }
             string name    = kv[0].Trim();
@@ -207,7 +207,7 @@ Examples:
             string current = Environment.GetEnvironmentVariable(name, target);
             if (current == null)
             {
-                FileSystem.ErrorWriteLine($"[{TargetLabel(target)}] Variable '{name}' not found.");
+                FileSystem.WarningWriteLine($"[{TargetLabel(target)}] Variable '{name}' not found.");
                 return;
             }
 
@@ -215,7 +215,7 @@ Examples:
             int removed = parts.RemoveAll(p => p.Equals(entry, StringComparison.OrdinalIgnoreCase));
             if (removed == 0)
             {
-                FileSystem.ErrorWriteLine($"[{TargetLabel(target)}] '{entry}' not found in {name}.");
+                FileSystem.WarningWriteLine($"[{TargetLabel(target)}] '{entry}' not found in {name}.");
                 return;
             }
             string updated = string.Join(';', parts);
@@ -227,7 +227,7 @@ Examples:
         {
             string currentDir = File.ReadAllText(GlobalVariables.currentDirectory);
             filePath = FileSystem.SanitizePath(filePath, currentDir);
-            if (!File.Exists(filePath)) { FileSystem.ErrorWriteLine($"File not found: '{filePath}'"); return; }
+            if (!File.Exists(filePath)) { FileSystem.WarningWriteLine($"File not found: '{filePath}'"); return; }
 
             int count = 0;
             foreach (string line in File.ReadAllLines(filePath))

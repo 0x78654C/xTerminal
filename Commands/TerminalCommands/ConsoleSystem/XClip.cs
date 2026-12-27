@@ -41,7 +41,7 @@ Example:
 
                 if (string.IsNullOrEmpty(input))
                 {
-                    FileSystem.ErrorWriteLine("No data available to copy. Pipe command output to xclip or provide text.");
+                    FileSystem.WarningWriteLine("No data available to copy. Pipe command output to xclip or provide text.");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

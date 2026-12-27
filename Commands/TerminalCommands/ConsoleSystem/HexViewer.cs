@@ -98,7 +98,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 {
                     if (GlobalVariables.isPipeCommand && GlobalVariables.pipeCmdCount != 0)
                     {
-                        FileSystem.ErrorWriteLine("You cannot save to file when using with pipe command!");
+                        FileSystem.WarningWriteLine("You cannot save to file when using with pipe command!");
                         GlobalVariables.isErrorCommand = true;
                     }
                     else if (GlobalVariables.isPipeCommand && GlobalVariables.pipeCmdCount == 0)
@@ -116,7 +116,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     Console.WriteLine(HexDump.Hex(getBytes, 16));
                 return;
             }
-            FileSystem.ErrorWriteLine($"File {file} does not exist");
+            FileSystem.WarningWriteLine($"File {file} does not exist");
             GlobalVariables.isErrorCommand = true;
         }
     }

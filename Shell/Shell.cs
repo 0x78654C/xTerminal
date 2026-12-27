@@ -276,7 +276,7 @@ namespace Shell
         {
             if (string.IsNullOrEmpty(aliasParameter) && GlobalVariables.aliasRunFlag)
             {
-                FileSystem.ErrorWriteLine("There is a alias command created with this name. Built in commands has priority on running. Check alias command parameter format! ");
+                FileSystem.WarningWriteLine("There is a alias command created with this name. Built in commands has priority on running. Check alias command parameter format! ");
                 GlobalVariables.aliasRunFlag = false;
             }
         }
@@ -622,7 +622,7 @@ namespace Shell
                             }
                             else
                             {
-                                FileSystem.ErrorWriteLine("Command position must be a positive number!");
+                                FileSystem.WarningWriteLine("Command position must be a positive number!");
                             }
                         }
                         catch (Exception e)

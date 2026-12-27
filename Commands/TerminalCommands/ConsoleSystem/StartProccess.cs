@@ -138,7 +138,7 @@ Both examples can be used with -we parameter.
 
                 if (!File.Exists(inputCommand))
                 {
-                    FileSystem.ErrorWriteLine($"File {inputCommand} does not exist!");
+                    FileSystem.WarningWriteLine($"File {inputCommand} does not exist!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

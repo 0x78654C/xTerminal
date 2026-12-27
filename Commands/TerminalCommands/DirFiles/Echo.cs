@@ -94,7 +94,7 @@ namespace Commands.TerminalCommands.DirFiles
                     var outputData = string.Empty;
                     if (!arg.Contains("*"))
                     {
-                        FileSystem.ErrorWriteLine("You need to provide minim two files for concatenate!. Use -h for more information");
+                        FileSystem.WarningWriteLine("You need to provide minim two files for concatenate!. Use -h for more information");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -112,7 +112,7 @@ namespace Commands.TerminalCommands.DirFiles
                     var path = arg.SplitByText("-o", 1).Trim();
                     if (string.IsNullOrEmpty(path))
                     {
-                        FileSystem.ErrorWriteLine("You need to provide an output file!. Use -h for more information");
+                        FileSystem.WarningWriteLine("You need to provide an output file!. Use -h for more information");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }

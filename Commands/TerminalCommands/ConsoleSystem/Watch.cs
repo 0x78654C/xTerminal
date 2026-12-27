@@ -53,7 +53,7 @@ Press Q or Esc to quit.
                     }
                     else
                     {
-                        FileSystem.ErrorWriteLine("Invalid interval. Usage: watch -n <seconds> \"<command>\"");
+                        FileSystem.WarningWriteLine("Invalid interval. Usage: watch -n <seconds> \"<command>\"");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -65,7 +65,7 @@ Press Q or Esc to quit.
 
                 if (string.IsNullOrWhiteSpace(command))
                 {
-                    FileSystem.ErrorWriteLine("No command provided. Usage: watch \"<command>\"");
+                    FileSystem.WarningWriteLine("No command provided. Usage: watch \"<command>\"");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

@@ -167,7 +167,7 @@ Press Q or Esc to quit.
                     string[] nParts = rest.Split(' ', 3);
                     if (nParts.Length < 3 || !int.TryParse(nParts[1], out intervalMs) || intervalMs < 100)
                     {
-                        FileSystem.ErrorWriteLine("Invalid interval. Usage: latmon -n <ms> <host1> ...");
+                        FileSystem.WarningWriteLine("Invalid interval. Usage: latmon -n <ms> <host1> ...");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -177,7 +177,7 @@ Press Q or Esc to quit.
                 string[] hosts = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 if (hosts.Length == 0)
                 {
-                    FileSystem.ErrorWriteLine("No hosts specified. Usage: latmon <host1> [host2] ...");
+                    FileSystem.WarningWriteLine("No hosts specified. Usage: latmon <host1> [host2] ...");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

@@ -58,13 +58,13 @@ Attention: Works only with the following extensions: {string.Join(", ", s_imgExt
                         ExifLib.GetExifInfo(fileInfo.FullName);
                     else
                     {
-                        FileSystem.ErrorWriteLine($"Format '{fileInfo.Extension}' unsupported! Use -h for check avaible formats.");
+                        FileSystem.WarningWriteLine($"Format '{fileInfo.Extension}' unsupported! Use -h for check avaible formats.");
                         GlobalVariables.isErrorCommand = true;
                     }
                 }
                 else
                 {
-                    FileSystem.ErrorWriteLine($"File does not exist: '{pathFile}'");
+                    FileSystem.WarningWriteLine($"File does not exist: '{pathFile}'");
                     GlobalVariables.isErrorCommand = true;
                 }
             }

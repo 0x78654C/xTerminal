@@ -62,7 +62,7 @@ Note:
                 string fileArgument = GetFileArgument(parameterText);
                 if (string.IsNullOrWhiteSpace(fileArgument))
                 {
-                    FileSystem.ErrorWriteLine("You must provide a spreadsheet file path.");
+                    FileSystem.WarningWriteLine("You must provide a spreadsheet file path.");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -77,7 +77,7 @@ Note:
                 {
                     if (SpreadsheetFile.GetFileKindFromPath(filePath) == SpreadsheetFileKind.Unknown)
                     {
-                        FileSystem.ErrorWriteLine("Unsupported spreadsheet extension. Use .xlsx, .xls, .csv, .tsv, or .txt.");
+                        FileSystem.WarningWriteLine("Unsupported spreadsheet extension. Use .xlsx, .xls, .csv, .tsv, or .txt.");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }

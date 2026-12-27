@@ -40,7 +40,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                 {
                     if (split.Length < 3)
                     {
-                        FileSystem.ErrorWriteLine($"Remote PC parameter should not be empty. Use -h for more information!");
+                        FileSystem.WarningWriteLine($"Remote PC parameter should not be empty. Use -h for more information!");
                         GlobalVariables.isErrorCommand = true;
                         return;
                     }
@@ -62,7 +62,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     {
                         if (split.Length < 4)
                         {
-                            FileSystem.ErrorWriteLine($"Remote PC parameter should not be empty. Use -h for more information!");
+                            FileSystem.WarningWriteLine($"Remote PC parameter should not be empty. Use -h for more information!");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
