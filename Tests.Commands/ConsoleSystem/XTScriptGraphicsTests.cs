@@ -19,6 +19,9 @@ public partial class XTScriptTests
     [InlineData("gfx label title 20 30 180 32")]
     [InlineData("gfx set name")]
     [InlineData("gfx get")]
+    [InlineData("gfx timer 32")]
+    [InlineData("gfx key")]
+    [InlineData("gfx key steer extra")]
     public void Graphics_InvalidSyntaxPreventsExecution(string statement)
     {
         string script = CreateScript("print started", statement);
@@ -32,6 +35,36 @@ public partial class XTScriptTests
         RunCheck(CreateScript("gfx window 32 32 Test", "gfx save check.png", "gfx show"))
             .Should().Contain("is valid");
         File.Exists(Path.Combine(_tempDir, "check.png")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Graphics_NamedColorsMixWithHexAndKeepAlpha()
+    {
+        RunScript(CreateScript(
+            "gfx window 100 60 Test", "gfx clear navy", "set tint = GrEeN",
+            "gfx circle 12 12 8 {tint}", "gfx circle 36 12 8 #008000",
+            "gfx circle 60 12 8 #26FFE3A5", "gfx circle 84 12 8 transparent",
+            "gfx rect 0 25 20 35 black #FFFFFF", "gfx line 25 30 45 30 LightGrey 4",
+            "gfx polygon gold 50 25 70 25 60 45", "gfx text 70 35 12 white Test",
+            "gfx label title 0 0 30 20 Test purple", "gfx button go 0 20 30 30 Go start teal",
+            "gfx save mixed.png", "func start", "end")).Should().BeEmpty();
+        using var bitmap = new Bitmap(Path.Combine(_tempDir, "mixed.png"));
+        bitmap.GetPixel(12, 12).ToArgb().Should().Be(Color.Green.ToArgb());
+        bitmap.GetPixel(36, 12).Should().Be(bitmap.GetPixel(12, 12));
+        bitmap.GetPixel(60, 12).R.Should().BeInRange(37, 39);
+        bitmap.GetPixel(84, 12).ToArgb().Should().Be(Color.Navy.ToArgb());
+        bitmap.GetPixel(10, 30).R.Should().BeLessThan(bitmap.GetPixel(10, 50).R);
+        bitmap.GetPixel(34, 30).ToArgb().Should().Be(Color.LightGray.ToArgb());
+        bitmap.GetPixel(60, 30).ToArgb().Should().Be(Color.Gold.ToArgb());
+    }
+
+    [Fact]
+    public void Graphics_ColorListMatchesThePalette()
+    {
+        string list = RunScript("-colors");
+        list.Should().MatchRegex(@"\bgreen\s+#008000\b").And.Contain("rebeccapurple");
+        foreach (var color in TermXtSyntax.GraphicsColors)
+            list.Should().Contain($"{color.Key,-20} {color.Value}");
     }
 
     [Fact]
@@ -62,6 +95,11 @@ public partial class XTScriptTests
     [InlineData("gfx window 64 4097 Test", "integer")]
     [InlineData("gfx circle 0 0 -3 #000000", "integer")]
     [InlineData("gfx clear #12345Z", "color")]
+    [InlineData("gfx clear gren", "xt -colors")]
+    [InlineData("gfx clear 123", "color")]
+    [InlineData("gfx clear activeborder", "color")]
+    [InlineData("gfx key missing", "Function 'missing' not found")]
+    [InlineData("gfx timer 20 missing", "Function 'missing' not found")]
     [InlineData("gfx save test.txt", ".png")]
     [InlineData("gfx get unknown", "Control 'unknown' not found")]
     [InlineData("gfx button save 0 0 20 20 Save missing", "Function 'missing' not found")]
@@ -109,12 +147,68 @@ public partial class XTScriptTests
     }
 
     [Fact]
+    public void Graphics_TimerRejectsANonPositiveInterval()
+    {
+        RunScript(CreateScript("gfx window 40 30 Test", "gfx timer 0 tick", "func tick", "end"))
+            .Should().Contain("[line 2]").And.Contain("integer");
+    }
+
+    [Fact]
+    public void Graphics_StarDriftSteeringPauseScoringAndReplay()
+    {
+        string example = Path.Combine(AppContext.BaseDirectory, "TermXT_Examples", "star_drift.xt");
+        var source = File.ReadAllLines(example);
+        Array.IndexOf(source, "gfx show").Should().BeGreaterThan(0);
+        // Call the actual event handlers without opening a desktop window.
+        const string play = """
+            call advance
+            print {state} {y}
+            call steer Space
+            call steer Right
+            call steer Space
+            call steer Left
+            call advance
+            print {state} {ship} {y}
+            call steer Space
+            set y = 439
+            call advance
+            print {state} {score} {lives}
+            loop 9
+                if {star} == {mine}
+                    print "overlapping lanes"
+                end
+                set ship = {star}
+                set y = 439
+                call advance
+            end
+            print {state} {score} {lives}
+            call steer Space
+            loop 3
+                set ship = {mine}
+                set y = 439
+                call advance
+            end
+            print {state} {score} {lives}
+            call steer Space
+            loop 3
+                call steer A
+            end
+            print {state} {score} {lives} {ship}
+            """;
+        RunScriptLines(CreateScript(source.Select(line => line == "gfx show" ? play : line).ToArray()))
+            .Should().Equal("ready 206", "paused 350 206", "flying 1 3", "won 10 3", "lost 0 0", "flying 0 3 50");
+        GlobalVariables.isErrorCommand.Should().BeFalse();
+    }
+
+    [Fact]
     public void Graphics_SunsetExampleRendersWithoutOpeningAWindow()
     {
         string example = Path.Combine(AppContext.BaseDirectory, "TermXT_Examples", "sunset.xt");
         RunScript('"' + example + '"', "-p scene.png").Should().BeEmpty();
         using var scene = new Bitmap(Path.Combine(_tempDir, "scene.png"));
-        scene.Size.Should().Be(new Size(960, 600));
+        // The export must match the canvas declared by the example, including custom sizes.
+        File.ReadLines(example).First(line => line.StartsWith("gfx window "))
+            .Should().StartWith($"gfx window {scene.Width} {scene.Height} ");
         scene.GetPixel(609, 210).R.Should().BeGreaterThan(scene.GetPixel(4, 5).R);
     }
 }

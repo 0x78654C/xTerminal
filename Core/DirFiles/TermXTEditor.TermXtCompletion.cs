@@ -17,6 +17,7 @@ namespace Core.DirFiles
             EachIn,
             EachSource,
             Graphics,
+            GraphicsColor,
             Condition,
             Command
         }
@@ -120,7 +121,8 @@ namespace Core.DirFiles
             manual |= reuse && _termXtCompletionManual;
             bool immediate = kind == TermXtCompletionKind.Variable ||
                 kind == TermXtCompletionKind.LinesVariable || kind == TermXtCompletionKind.Function ||
-                kind == TermXtCompletionKind.Command || kind == TermXtCompletionKind.Graphics;
+                kind == TermXtCompletionKind.Command || kind == TermXtCompletionKind.Graphics ||
+                kind == TermXtCompletionKind.GraphicsColor;
             if (!manual && !immediate && prefix.Length < 2)
             {
                 DismissCompletion();
@@ -140,7 +142,8 @@ namespace Core.DirFiles
                 allItems.Add(new CompletionItem(prefix, prefix, "variable", "argument " + prefix, 20));
             }
 
-            List<CompletionItem> items = FilterCompletionItems(allItems, prefix);
+            int limit = kind == TermXtCompletionKind.GraphicsColor ? allItems.Count : CompletionMaxItems;
+            List<CompletionItem> items = FilterCompletionItems(allItems, prefix, limit);
             if (items.Count == 0)
             {
                 DismissCompletion();
@@ -209,7 +212,14 @@ namespace Core.DirFiles
                 return true;
             }
 
-            int handlerStart = command == "gfx" ? ButtonHandlerStart(line, argumentStart) : -1;
+            if (command == "gfx" && startColumn > argumentStart && char.IsWhiteSpace(line[startColumn - 1]) &&
+                IsGraphicsColorArgument(line[argumentStart..startColumn]))
+            {
+                kind = TermXtCompletionKind.GraphicsColor;
+                return true;
+            }
+
+            int handlerStart = command == "gfx" ? GraphicsHandlerStart(line, argumentStart) : -1;
             if (command == "call" || (handlerStart >= 0 && handlerStart <= _cursorCol))
             {
                 startColumn = command == "call" ? argumentStart : handlerStart;
@@ -290,6 +300,10 @@ namespace Core.DirFiles
                     foreach (var command in TermXtSyntax.GraphicsCommands)
                         items.Add(new CompletionItem(command.Key, command.Key, "graphics", command.Value.Usage, 0));
                     break;
+                case TermXtCompletionKind.GraphicsColor:
+                    foreach (var color in TermXtSyntax.GraphicsColors)
+                        items.Add(new CompletionItem(color.Key, color.Key, "color", color.Value, 0));
+                    break;
                 case TermXtCompletionKind.Command:
                     foreach (string command in _termXtCommandNames)
                         items.Add(new CompletionItem(command, command, "command", "xTerminal command: " + command, 0));
@@ -341,14 +355,28 @@ namespace Core.DirFiles
             items.Add(new CompletionItem(word, word, kind, s_termXtCompletionDetails[word], 0));
         }
 
-        private static int ButtonHandlerStart(string line, int position)
+        private static bool IsGraphicsColorArgument(string beforePrefix)
+        {
+            string[] args = TermXtSyntax.ParseArguments(beforePrefix);
+            return args[0].ToLowerInvariant() switch
+            {
+                "clear" or "polygon" => args.Length == 1,
+                "circle" or "text" => args.Length == 4,
+                "line" => args.Length == 5,
+                "rect" => args.Length is 5 or 6,
+                "label" => args.Length == 7,
+                "button" => args.Length == 8,
+                _ => false
+            };
+        }
+
+        private static int GraphicsHandlerStart(string line, int position)
         {
             try
             {
-                if (!TermXtSyntax.ReadArgument(line, ref position).Equals("button", StringComparison.OrdinalIgnoreCase))
-                    return -1;
-                // Skip the ID, four coordinates and caption, respecting quotes.
-                for (int i = 0; i < 6; i++)
+                int index = TermXtSyntax.GraphicsHandlerIndex(TermXtSyntax.ReadArgument(line, ref position));
+                if (index < 0) return -1;
+                for (int i = 1; i < index; i++)
                 {
                     if (position == line.Length) return -1;
                     TermXtSyntax.ReadArgument(line, ref position);

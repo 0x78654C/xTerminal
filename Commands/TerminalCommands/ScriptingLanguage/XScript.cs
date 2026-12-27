@@ -27,6 +27,7 @@ namespace Commands.TerminalCommands.ScriptingLanguage
     xt <script.xt>              : Run a TermXT Script file.
     xt <script.xt> -p <args>    : Run with parameters ({1}, {2}... in script).
     xt -h                       : Display this help message.
+    xt -colors                  : List graphics color names and their hex values.
     xt -new <script.xt>         : Create a new empty script template.
     xt -edit <script.xt>        : Open script in the built-in Vim-style TermXT editor.
     xt -check <script.xt>       : Validate script syntax without running.
@@ -67,10 +68,11 @@ TermXT Script Language Reference:
     wait <ms>                          : Pause execution in milliseconds.
     exit                               : Stop script.
 
-Native graphics (pixels, #RRGGBB or #AARRGGBB):
+Native graphics (pixels, color names such as green, #RRGGBB or #AARRGGBB):
     " + string.Join(Environment.NewLine + "    ", TermXtSyntax.GraphicsCommands.Values.Select(c => c.Usage)) + @"
     Draw after gfx window. Close the window or press Esc to resume after gfx show.
     Buttons call a function with their ID in {1}. gfx get stores text in {result}.
+    gfx key passes the pressed key in {1}. gfx timer calls a function at a regular interval.
     gfx save exports the drawing only, without controls.
 
 Built-in variables:
@@ -158,6 +160,12 @@ print ""Done!""
             try
             {
                 if (args == $"{Name} -h") { Console.WriteLine(s_helpMessage); return; }
+                if (args.Equals($"{Name} -colors", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var row in TermXtSyntax.GraphicsColors.OrderBy(pair => pair.Key, StringComparer.Ordinal).Chunk(3))
+                        Console.WriteLine(string.Join("  ", row.Select(pair => $"{pair.Key,-20} {pair.Value}")));
+                    return;
+                }
                 if (args == Name) { FileSystem.SuccessWriteLine($"Use -h param for {Name} command usage!"); return; }
 
                 string currentDir = File.ReadAllText(GlobalVariables.currentDirectory).Trim();
@@ -392,20 +400,21 @@ print ""Done!""
                 // Interpolate individual operands so text and file names stay a single argument.
                 for (int i = 1; i < args.Length; i++)
                     args[i] = Interpolate(args[i]);
-                if (args[0] == "button" && !_funcs.ContainsKey(args[7]))
-                    throw new FormatException($"Function '{args[7]}' not found.");
+                int handler = TermXtSyntax.GraphicsHandlerIndex(args[0]);
+                if (handler >= 0 && !_funcs.ContainsKey(args[handler]))
+                    throw new FormatException($"Function '{args[handler]}' not found.");
 
                 _vars["error"] = "false";
                 _vars["error_message"] = "";
                 GlobalVariables.isErrorCommand = false;
-                string text = _canvas.Execute(args, HandleButton);
+                string text = _canvas.Execute(args, HandleGraphicsEvent);
                 if (text != null) _vars["result"] = text;
             }
 
-            private bool HandleButton(string function, string id)
+            private bool HandleGraphicsEvent(string function, string argument)
             {
                 // gfx show has paused the caller. Dispatch values as data, without reparsing them.
-                InvokeFunction(new[] { function, id });
+                InvokeFunction(argument == null ? new[] { function } : new[] { function, argument });
                 return _stopRequested;
             }
 

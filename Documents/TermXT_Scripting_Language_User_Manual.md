@@ -4,8 +4,8 @@ Current version: **1.0.4**.
 
 TermXT runs `.xt` scripts inside xTerminal. A script can use variables,
 conditions, loops, functions, file operations and xTerminal commands.
-This edition also shows how to draw a scene and build an interactive Windows
-form with buttons, text boxes and labels.
+This edition also shows how to draw a scene, build an interactive Windows
+form and make a 2D game with keyboard controls.
 
 ## Running and checking scripts
 
@@ -90,7 +90,7 @@ reports these additional diagnostics:
 | --- | --- |
 | `XT1001` | Invalid condition syntax, such as an unclosed quote or parenthesis, or a missing operand. |
 | `XT1002` | Invalid `each` syntax or a numeric range endpoint outside the 32-bit integer range. |
-| `XT1003` | Missing function, unknown button handler or malformed arguments to `call`. |
+| `XT1003` | Missing function, unknown graphics handler or malformed arguments to `call`. |
 | `XT1004` | A constant `loop` count is not a positive 32-bit integer. |
 | `XT1005` | An invalid constant `eval`, `substr` or `replace` expression. |
 | `XT1006` | Missing or malformed arguments to `write` or `append`. |
@@ -432,16 +432,17 @@ Use `gfx window` to prepare a canvas. Draw on it and use `gfx show` to open a
 resizable window. The script resumes when you close the window or press **Esc**.
 
 ```text
-gfx window 640 360 "My first window"
-gfx clear #161936
-gfx circle 320 144 72 #FFBC6B
-gfx text 240 244 24 #FFFFFF "Hello, TermXT!"
+gfx window 880 480 "Color choices"
+gfx rect 0 0 880 480 midnightblue #323B62
+gfx circle 252 242 86 #26FFE3A5
+gfx circle 628 242 86 green
 gfx show
 ```
 
-Use whole pixels from the top left, with `x` increasing rightward and `y` downward.
-Colors use `#RRGGBB` or `#AARRGGBB`. Alpha ranges from `00` (transparent) to
-`FF` (opaque). Brackets mark optional arguments.
+Run `xt -colors` or pick a name in the editor with **Tab**. Mix case-insensitive
+names like `green` (`#008000`) with `#RRGGBB` or `#AARRGGBB`. Alpha ranges
+from `00` (transparent) to `FF` (opaque). Count whole pixels right and down from
+the top left. Brackets mark optional arguments.
 
 | Command | Arguments and effect |
 | --- | --- |
@@ -524,7 +525,7 @@ the same function. The function can appear after `gfx show`.
 | `gfx set id "text"` | Update the control immediately. Use `""` to clear its text. |
 | `gfx focus id` | Move keyboard focus to a visible text box or button. |
 | `gfx show` | Display the form and handle clicks until it closes. Text values remain available after the window closes. |
-| `gfx close` | Close the displayed window from a button function. The script continues after `gfx show` once the function returns. |
+| `gfx close` | Close the displayed window from a handler. The script continues after `gfx show` once the function returns. |
 
 ### Keyboard and button handlers
 
@@ -555,8 +556,44 @@ end
 
 Use `xt -check hello.xt` to check the syntax without opening the window.
 Unknown control IDs and duplicate declarations produce runtime errors.
-An unhandled exception in a button function closes the window. A `try/catch`
+An unhandled exception in a graphics handler closes the window. A `try/catch`
 around `gfx show` can report the original failing line.
+
+## A 2D game with keys and a timer
+
+Run [star_drift.xt](TermXT_Examples/star_drift.xt) from the repository root.
+
+```text
+xt Documents\TermXT_Examples\star_drift.xt
+```
+
+Press **Space** to start. Steer with **Left/Right** or **A/D** to collect ten gold
+crystals. Each catch speeds up the next wave. Hitting a red mine costs one of
+three shields. **Space** also pauses, resumes or replays the game. **Esc** exits.
+
+![Star Drift at the start of a flight](../media/termxt-star-drift.png)
+
+### How the game runs
+
+The script registers two functions before `gfx show`. The window runs one
+function at a time and displays the drawing when the function returns.
+
+```text
+gfx key steer
+gfx timer 32 advance
+```
+
+| Statement | What happens while the window is open |
+| --- | --- |
+| `gfx key function` | A key press calls the function with the key name in `{1}`, such as `Left`, `D` or `Space`. Holding a key can repeat it. **Esc** always closes the window. |
+| `gfx timer ms function` | A positive interval in milliseconds requests repeated calls with no arguments. The actual timing depends on the system and how long each call takes. |
+
+`steer` moves the ship by one lane. `advance` moves the objects down, checks
+which lane the ship occupies and updates the score or shields. Both call `draw`
+to repaint the scene. When paused, `advance` returns immediately.
+
+Keep handlers short. A `wait` inside a handler also delays input and drawing.
+The last registration of each kind wins. A new `gfx window` clears both.
 
 ## Examples and changes in 1.0.4
 
@@ -576,8 +613,8 @@ paths and recovery from a deliberate arithmetic error.
 ### New in 1.0.4
 
 The `gfx` commands create native windows, draw shapes and text, export PNGs
-and connect buttons to functions. The editor suggests commands after `gfx`
-and function names after a button caption.
+and connect buttons, keys and timers to functions. The editor suggests graphics
+commands, named colors and handler functions as you type.
 
 TermXT validates and runs the same in-memory copy of a script. Running a file
 after `xt -check` always checks the current contents again.

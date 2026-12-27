@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -51,6 +53,25 @@ namespace Core
             return result.ToArray();
         }
 
+        // Use the same fixed colors for drawing, editor suggestions and xt -colors.
+        // System colors depend on the user's Windows theme.
+        public static readonly IReadOnlyDictionary<string, string> GraphicsColors = BuildGraphicsColors();
+
+        private static IReadOnlyDictionary<string, string> BuildGraphicsColors()
+        {
+            var colors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KnownColor known in Enum.GetValues<KnownColor>())
+            {
+                Color color = Color.FromKnownColor(known);
+                if (color.IsSystemColor) continue;
+                string name = color.Name.ToLowerInvariant();
+                string hex = color.A == 255 ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : $"#{color.ToArgb():X8}";
+                colors[name] = hex;
+                if (name.Contains("gray")) colors[name.Replace("gray", "grey")] = hex;
+            }
+            return colors.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+        }
+
         // The checker, editor and interpreter share the same command signatures.
         public static readonly IReadOnlyDictionary<string, (int Min, int Max, string Usage)> GraphicsCommands =
             new Dictionary<string, (int, int, string)>(StringComparer.OrdinalIgnoreCase)
@@ -65,6 +86,8 @@ namespace Core
                 ["label"] = (6, 8, "gfx label <id> <x> <y> <width> <height> \"text\" [color] [size]"),
                 ["textbox"] = (5, 6, "gfx textbox <id> <x> <y> <width> <height> [\"initial text\"]"),
                 ["button"] = (7, 8, "gfx button <id> <x> <y> <width> <height> \"caption\" <function> [color]"),
+                ["key"] = (1, 1, "gfx key <function>"),
+                ["timer"] = (2, 2, "gfx timer <milliseconds> <function>"),
                 ["get"] = (1, 1, "gfx get <id>"),
                 ["set"] = (2, 2, "gfx set <id> \"text\""),
                 ["focus"] = (1, 1, "gfx focus <id>"),
@@ -72,6 +95,14 @@ namespace Core
                 ["save"] = (1, 1, "gfx save \"file.png\""),
                 ["show"] = (0, 0, "gfx show")
             };
+
+        public static int GraphicsHandlerIndex(string command) => command.ToLowerInvariant() switch
+        {
+            "button" => 7,
+            "key" => 1,
+            "timer" => 2,
+            _ => -1
+        };
 
         public static string[] ParseGraphics(string input)
         {

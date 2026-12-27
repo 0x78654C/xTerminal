@@ -21,6 +21,9 @@ internal sealed class TermXtCanvas : IDisposable
     private string _title;
     private readonly Dictionary<string, Widget> _widgets = new(StringComparer.OrdinalIgnoreCase);
     private TermXtWindow _window;
+    private string _keyHandler;
+    private string _timerHandler;
+    private int _interval;
 
     internal sealed record Widget(string Kind, string Id, Rectangle Bounds, Color Color, int Size, string Handler)
     {
@@ -29,7 +32,7 @@ internal sealed class TermXtCanvas : IDisposable
 
     public void Dispose() => _image?.Dispose();
 
-    public string Execute(string[] args, Func<string, string, bool> onButton)
+    public string Execute(string[] args, Func<string, string, bool> onEvent)
     {
         int Number(int index, int min = -65535, int max = 65535)
         {
@@ -39,7 +42,7 @@ internal sealed class TermXtCanvas : IDisposable
             return value;
         }
 
-        if (_window != null && args[0] is "window" or "show" or "label" or "button" or "textbox")
+        if (_window != null && args[0] is "window" or "show" or "label" or "button" or "textbox" or "key" or "timer")
             throw new InvalidOperationException($"Use 'gfx {args[0]}' before opening the window.");
 
         if (args[0] == "window")
@@ -49,6 +52,7 @@ internal sealed class TermXtCanvas : IDisposable
             _image = next;
             _title = args[3];
             _widgets.Clear();
+            _keyHandler = _timerHandler = null;
             using var background = Graphics.FromImage(_image);
             background.Clear(Color.Black);
             return null;
@@ -59,6 +63,13 @@ internal sealed class TermXtCanvas : IDisposable
 
         switch (args[0])
         {
+            case "key":
+                _keyHandler = args[1];
+                return null;
+            case "timer":
+                _interval = Number(1, 1, int.MaxValue);
+                _timerHandler = args[2];
+                return null;
             case "label":
             case "button":
             case "textbox":
@@ -102,7 +113,7 @@ internal sealed class TermXtCanvas : IDisposable
                 _window.Close();
                 return null;
             case "show":
-                ShowWindow(onButton);
+                ShowWindow(onEvent);
                 return null;
             case "save":
                 if (!string.Equals(Path.GetExtension(args[1]), ".png", StringComparison.OrdinalIgnoreCase))
@@ -161,19 +172,21 @@ internal sealed class TermXtCanvas : IDisposable
                 break;
             }
         }
-        _window?.Invalidate(true);
+        _window?.RequestRedraw();
         return null;
     }
 
     private static Color ParseColor(string token)
     {
+        if (!token.StartsWith('#') && TermXtSyntax.GraphicsColors.TryGetValue(token, out string hex))
+            token = hex;
         if ((token.Length != 7 && token.Length != 9) || token[0] != '#' ||
             !int.TryParse(token.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int value))
-            throw new FormatException("A graphics color must be #RRGGBB or #AARRGGBB.");
+            throw new FormatException("Use a graphics color name (xt -colors), #RRGGBB or #AARRGGBB.");
         return Color.FromArgb(token.Length == 7 ? value | unchecked((int)0xff000000) : value);
     }
 
-    private void ShowWindow(Func<string, string, bool> onButton)
+    private void ShowWindow(Func<string, string, bool> onEvent)
     {
         // The shell waits here while the STA thread owns both the controls and the script callbacks.
         ExceptionDispatchInfo failure = null;
@@ -181,9 +194,10 @@ internal sealed class TermXtCanvas : IDisposable
         {
             try
             {
-                using var window = new TermXtWindow(_title, _image);
+                using var window = new TermXtWindow(_title, _image, onEvent, _keyHandler);
                 _window = window;
-                foreach (Widget widget in _widgets.Values) window.AddWidget(widget, onButton);
+                foreach (Widget widget in _widgets.Values) window.AddWidget(widget);
+                if (_timerHandler != null) window.SetTimer(_interval, _timerHandler);
                 window.ShowDialog();
                 failure = window.CallbackFailure;
             }

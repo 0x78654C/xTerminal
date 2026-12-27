@@ -59,7 +59,7 @@ namespace Core.DirFiles
                 }
                 else if (keyword == "gfx")
                 {
-                    int from = ButtonHandlerStart(raw, argumentStart);
+                    int from = GraphicsHandlerStart(raw, argumentStart);
                     if (from >= 0 && from < raw.Length)
                     {
                         int to = from;

@@ -70,7 +70,7 @@ STYLES = {
     'table_header': ParagraphStyle('table_header', fontName=BOLD, fontSize=9.1,
                                    leading=12.5, textColor=colors.white),
     'toc': ParagraphStyle('toc', fontName=BODY, fontSize=11, leading=15,
-                          textColor=INK, spaceBefore=4),
+                          textColor=INK, spaceBefore=3),
 }
 
 
@@ -160,14 +160,14 @@ def build(source, output, version):
         line = lines[index]
         if line.startswith('# '):
             flush()
-            story.append(Spacer(1, 38))
+            story.append(Spacer(1, 25))
             story.append(Paragraph('xTerminal / Language reference', ParagraphStyle(
                 'eyebrow', parent=STYLES['body'], fontName=BOLD, textColor=BLUE, spaceAfter=20)))
             story.append(Paragraph('TermXT scripting<br/>language user manual', STYLES['title']))
         elif line.startswith('## '):
             flush()
             if line.startswith(('## Native graphics', '## Buttons, text boxes', '## Control reference',
-                                '## Examples and changes')):
+                                '## A 2D game', '## Examples and changes')):
                 story.append(PageBreak())
             if not contents_added:
                 story.append(Spacer(1, 14))
@@ -260,6 +260,8 @@ def verify(output, version):
         full_text = '\n'.join(page.get_text() for page in pdf)
         for required in [f'Current version: {version}', '{argc}', 'Conditions', 'Functions', '128', 'language_features.xt',
                          'gfx button', 'gfx textbox', 'gfx label', 'gfx get', 'gfx set', 'greeting_card.xt',
+                         'xt -colors', 'gfx circle 628 242 86 green', '#26FFE3A5',
+                         'gfx key steer', 'gfx timer 32 advance', 'star_drift.xt',
                          'Editor diagnostics and line display', '[line 4]', 'L2:C10',
                          'XT1001', 'XT1006', 'XT2001', 'XT2005', ':next-error', ':next-warning']:
             if required not in full_text:
@@ -267,8 +269,8 @@ def verify(output, version):
         for obsolete in ['[xt line', 'Earlier editions are available', '### ', '![']:
             if obsolete in full_text:
                 raise RuntimeError(f'Obsolete or unrendered PDF text: {obsolete}')
-        if sum(len(page.get_images()) for page in pdf) < 2:
-            raise RuntimeError('Missing graphics or controls illustration')
+        if sum(len(page.get_images()) for page in pdf) < 3:
+            raise RuntimeError('Missing graphics, controls or game illustration')
         for page in pdf:
             if not page.get_text().strip():
                 raise RuntimeError(f'Blank page: {page.number + 1}')

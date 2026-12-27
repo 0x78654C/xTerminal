@@ -598,6 +598,7 @@ Example:
                    xt -new <script.xt>         : Create an empty script template.
                    xt -edit <script.xt>        : Open script in the built-in Vim-style TermXT editor.
                    xt -check <script.xt>       : Validate syntax without running.
+                   xt -colors                  : List graphics color names and hex values.
                    xt -ver                     : Display TermXT version.
 
                    Language features:
@@ -818,6 +819,7 @@ xt script.xt -p production 8080
 xt -new script.xt
 xt -edit script.xt
 xt -check script.xt
+xt -colors
 xt -h
 ```
 
@@ -867,12 +869,22 @@ Try this small script to draw a circle and a label.
 gfx window 640 360 "My first window"
 gfx clear #161936
 gfx circle 320 144 72 #FFBC6B
-gfx text 240 244 24 #FFFFFF "Hello, TermXT!"
+gfx text 240 244 24 white "Hello, TermXT!"
 gfx show
 print "Window closed"
 ```
 
-`gfx window` creates a black canvas or replaces the previous one. Dimensions range from 1 to 4096 pixels per side. Coordinates start at the upper left and increase rightward and downward. Use integer pixels and colors in `#RRGGBB` or `#AARRGGBB` format.
+`gfx window` creates a black canvas or replaces the previous one. Dimensions range from 1 to 4096 pixels per side. Coordinates start at the upper left and increase rightward and downward. Use integer pixels.
+
+Run `xt -colors` to see the palette, or pick a name from the editor's suggestions at a color argument. Names ignore case. You can mix names, `#RRGGBB` and `#AARRGGBB` in the same drawing. For example, `green` is opaque `#008000`. The first pair in `#26FFE3A5` sets the opacity of a pale gold circle.
+
+```text
+gfx window 880 480 "Color choices"
+gfx rect 0 0 880 480 midnightblue #323B62
+gfx circle 252 242 86 #26FFE3A5
+gfx circle 628 242 86 green
+gfx show
+```
 
 | Statement | Effect |
 | --- | --- |
@@ -882,6 +894,8 @@ print "Window closed"
 | `gfx line x1 y1 x2 y2 color [thickness]` | Draw a line, one pixel wide by default. |
 | `gfx polygon color x1 y1 x2 y2 x3 y3 ...` | Fill a polygon with three or more points. |
 | `gfx text x y size color "text"` | Draw text using a font size in pixels. |
+| `gfx key function` | Call a function when the window receives a key press. The key name is in `{1}`. |
+| `gfx timer milliseconds function` | Call a function repeatedly while the window is open. |
 | `gfx show` | Display the canvas in a resizable window. Close it or press **Esc** to continue the script. |
 | `gfx save "scene.png"` | Write the canvas to a PNG file, replacing the file if it exists. Relative paths use xTerminal's current directory. |
 
@@ -894,6 +908,14 @@ Run `xt Documents\TermXT_Examples\greeting_card.xt` from the repository root. Ty
 ![A TermXT form showing a personalized greeting](media/termxt-greeting-card.png)
 
 Declare `gfx label`, `gfx textbox` and `gfx button` before `gfx show`. Each button calls a TermXT function with its ID in `{1}`. Use `gfx get` to read text into `{result}`, `gfx set` to change it, `gfx focus` to move focus and `gfx close` to dismiss the form. PNG export includes the drawing only. See the [control reference](Documents/TermXT_Scripting_Language_User_Manual.md#control-reference).
+
+### Play Star Drift
+
+Run `xt Documents\TermXT_Examples\star_drift.xt` from the repository root. Press **Space** to start, pause, resume or replay. Steer with **Left/Right** or **A/D**. Collect ten gold crystals before you lose three shields to the red mines. Press **Esc** to quit.
+
+![Star Drift with five flight lanes, a ship, a gold crystal and a red mine](media/termxt-star-drift.png)
+
+The [game script](Documents/TermXT_Examples/star_drift.xt) draws the entire scene with TermXT shapes. See [the keyboard and timer guide](Documents/TermXT_Scripting_Language_User_Manual.md#a-2d-game-with-keys-and-a-timer) for how the controls and animation work.
 
 ### Conditions
 
@@ -972,6 +994,7 @@ Ready-to-run `.xt` scripts are provided in the [`Documents/TermXT_Examples/`](Do
 | [`most_common.xt`](Documents/TermXT_Examples/most_common.xt) | Ranks a small list or file by frequency, ignoring case. Add `top` to show all ties for first place. | `xt most_common.xt -p -list "pear,apple,pear"` or `xt most_common.xt -p fruits.txt top` |
 | [`sunset.xt`](Documents/TermXT_Examples/sunset.xt) | Draws a landscape in a native window or saves it as a PNG. | `xt sunset.xt` or `xt sunset.xt -p sunset.png` |
 | [`greeting_card.xt`](Documents/TermXT_Examples/greeting_card.xt) | Personalizes a greeting with a text box, labels and three buttons. | `xt greeting_card.xt` |
+| [`star_drift.xt`](Documents/TermXT_Examples/star_drift.xt) | Steer a ship, catch gold and dodge mines using a timer and key presses. | `xt star_drift.xt` |
 | [`countdown.xt`](Documents/TermXT_Examples/countdown.xt) | Countdown timer using `while`, `eval` arithmetic, and `wait`. Warns at ≤ 5 seconds. | `xt countdown.xt -p 30 "Coffee break"` |
 | [`portcheck.xt`](Documents/TermXT_Examples/portcheck.xt) | Checks a comma-separated list of ports on a target host and summarises open / closed results. | `xt portcheck.xt -p github.com 22,80,443` |
 | [`sysreport.xt`](Documents/TermXT_Examples/sysreport.xt) | Collects PC, BIOS, storage, network interface, and external-IP info and saves a timestamped report file. | `xt sysreport.xt` |

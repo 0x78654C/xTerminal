@@ -1,0 +1,161 @@
+# Star Drift  /  xt Documents\TermXT_Examples\star_drift.xt
+# Space starts, pauses or replays. Move with Left / Right or A / D. Esc quits.
+gfx window 760 560 "Star Drift  /  TermXT"
+gfx key steer
+gfx timer 32 advance
+call reset
+set state = ready
+call draw
+gfx show
+
+func reset
+    set state = flying
+    set score = 0
+    set lives = 3
+    set ship = 250
+    set star = 350
+    set mine = 150
+    set y = 206
+    set scroll = 0
+    set seed = 41
+    set flash = 0
+end
+
+func steer
+    if {1} == Space
+        if {state} == flying
+            set state = paused
+        elif {state} == paused
+            set state = flying
+        else
+            call reset
+        end
+    elif {state} != flying
+        return
+    elif ({1} == Left || {1} == A) && {ship} > 50
+        set ship = eval {ship} - 100
+    elif ({1} == Right || {1} == D) && {ship} < 450
+        set ship = eval {ship} + 100
+    end
+    call draw
+end
+
+func advance
+    if {state} != flying
+        return
+    end
+    set y = eval {y} + 7 + {score}
+    set scroll = eval ({scroll} + 2) % 560
+    if {y} >= 440
+        if {ship} == {star}
+            set score = eval {score} + 1
+            set flash = gold
+        elif {ship} == {mine}
+            set lives = eval {lives} - 1
+            set flash = crimson
+        end
+        if {score} == 10
+            set state = won
+        elif {lives} == 0
+            set state = lost
+        else
+            # Five lanes. Offset the mine by one to four lanes so the star is always safe.
+            set seed = eval ({seed} * 37 + 11) % 997
+            set star = eval 50 + {seed} % 5 * 100
+            set mine = eval ({star} + 100 + {seed} % 4 * 100) % 500
+            set y = 0
+        end
+    elif {y} > 105
+        set flash = 0
+    end
+    call draw
+end
+
+func draw
+    # Flight lanes, a distant planet and moving starlight.
+    gfx rect 0 0 500 560 #090E2D #302356
+    gfx circle 65 67 95 #48418A
+    gfx circle 41 45 97 #282759
+    gfx line -10 133 179 32 #9582D8 4
+    gfx line -10 141 179 40 #594BA3 2
+    loop 42
+        set sx = eval ({i} * 137) % 500
+        set sy = eval ({i} * {i} * 47 + {scroll}) % 560
+        gfx circle {sx} {sy} 1 lavender
+    end
+    each edge in 100,200,300,400
+        gfx line {edge} 0 {edge} 560 #314DAFFE
+    end
+    set lane = eval {ship} - 49
+    gfx rect {lane} 0 98 560 #0000FFFF #2700FFFF
+
+    # A gold star and a red mine. All coordinates move with the wave.
+    set top = eval {y} - 24
+    set bottom = eval {y} + 24
+    set left = eval {star} - 20
+    set right = eval {star} + 20
+    gfx circle {star} {y} 34 #22FFD700
+    gfx circle {star} {y} 25 #33FFD700
+    gfx polygon gold {star} {top} {right} {y} {star} {bottom} {left} {y}
+    gfx polygon orange {star} {y} {right} {y} {star} {bottom} {left} {y}
+    gfx circle {star} {y} 7 lightyellow
+    set left = eval {mine} - 24
+    set right = eval {mine} + 24
+    gfx circle {mine} {y} 32 #29FF3E68
+    gfx line {left} {y} {right} {y} crimson 5
+    gfx line {mine} {top} {mine} {bottom} crimson 5
+    gfx circle {mine} {y} 18 #FF486D
+    gfx circle {mine} {y} 12 #541337
+    gfx circle {mine} {y} 6 pink
+
+    # Ship, engine plume and a brief impact ring.
+    set left = eval {ship} - 32
+    set right = eval {ship} + 32
+    set tail = eval 529 + {scroll} % 13
+    if {flash} != 0
+        gfx circle {ship} 470 43 {flash}
+        gfx circle {ship} 470 39 #203860
+    end
+    gfx line {ship} 492 {ship} {tail} deepskyblue 12
+    gfx line {ship} 492 {ship} 520 cyan 6
+    gfx polygon turquoise {ship} 448 {right} 500 {ship} 485 {left} 500
+    gfx polygon white {ship} 435 {right} 498 {ship} 475 {left} 498
+    gfx polygon lightskyblue {ship} 435 {right} 498 {ship} 475
+    gfx circle {ship} 467 8 #143867
+    gfx circle {ship} 465 5 cyan
+
+    # Scoreboard and controls.
+    gfx rect 500 0 260 560 #10162F
+    gfx text 527 28 14 turquoise "T E R M X T    /    A R C A D E"
+    gfx text 524 48 40 white "Star Drift"
+    gfx text 527 124 16 lightsteelblue "GOLD COLLECTED"
+    gfx text 525 144 34 gold "{score} / 10"
+    gfx text 527 211 16 lightsteelblue "SHIELDS"
+    if {lives} > 0
+        loop {lives}
+            set bar = eval 460 + {i} * 70
+            gfx rect {bar} 244 60 10 turquoise
+        end
+    end
+    gfx line 530 285 730 285 #374160
+    gfx text 527 305 17 white "Catch gold. Avoid red."
+    gfx text 527 339 16 lightsteelblue "Left / Right   or   A / D"
+    gfx text 527 366 16 lightsteelblue "Esc   to exit"
+    set prompt = SPACE    /    START
+    if {state} == flying
+        set prompt = SPACE    /    PAUSE
+    elif {state} == paused
+        set prompt = SPACE    /    RESUME
+    elif {state} == won || {state} == lost
+        set prompt = SPACE    /    REPLAY
+    end
+    if {state} == won
+        gfx text 526 419 23 gold "Mission complete!"
+    elif {state} == lost
+        gfx text 526 419 23 lightpink "Shields down!"
+    elif {state} == paused
+        gfx text 526 419 23 white "Paused"
+    end
+    gfx rect 530 467 200 54 turquoise
+    gfx text 559 482 16 #0E1A30 "{prompt}"
+end

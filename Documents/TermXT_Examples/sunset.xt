@@ -1,6 +1,6 @@
 # xt sunset.xt                 Open the window. Press Esc to return to xTerminal.
 # xt sunset.xt -p sunset.png   Render the same scene to a PNG without opening a window.
-gfx window 960 600 "Last light  /  TermXT"
+gfx window 1024 960 "Last light  /  TermXT"
 
 # Sky and the first stars
 gfx rect 0 0 960 204 #151339 #AE527F
