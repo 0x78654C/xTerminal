@@ -94,7 +94,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
             if (commandAlias.Contains("*"))
             {
                 var splitCommand = commandAlias.Split('*');
-                string commandName = splitCommand[0];
+                string commandName = splitCommand[0].Trim();
                 if (commandName.Length < 2)
                 {
                     FileSystem.WarningWriteLine("Command name should be at least 2 characters long!");
@@ -181,7 +181,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     return;
                 }
                 var splitCommand = updateAliasCommand.Split('*');
-                string commandName = splitCommand[0];
+                string commandName = splitCommand[0].Trim();
                 var commandLeng = commandName.Length;
                 string command = splitCommand[1];
                 if (!CheckCommandName(aliasJsonFile, commandName))
