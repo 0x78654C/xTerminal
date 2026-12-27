@@ -147,7 +147,7 @@ public partial class XTScriptTests
     {
         string output = RunScript(CreateScript("try", "try", "call first_missing", "catch",
             "call second_missing", "end", "print wrong", "catch", "print outer:{error_message}", "end"));
-        output.Should().Contain("outer:[xt line 5] Function 'second_missing' not found.").And.NotContain("wrong");
+        output.Should().Contain("outer:[line 5] Function 'second_missing' not found.").And.NotContain("wrong");
     }
 
     [Fact]
@@ -166,6 +166,14 @@ public partial class XTScriptTests
             .Should().Be("first");
         File.ReadAllText(Path.Combine(_tempDir, "out file.txt"))
             .Should().Be("first" + Environment.NewLine + Environment.NewLine);
+    }
+
+    [Fact]
+    public void Each_IteratesCommaSeparatedTextWithOneBasedCounter()
+    {
+        RunScriptLines(CreateScript("set colors = red,green,blue", "each color in {colors}",
+            "print \"{i}: {color}\"", "end"))
+            .Should().Equal("1: red", "2: green", "3: blue");
     }
 
     [Theory]
@@ -213,7 +221,7 @@ public partial class XTScriptTests
     {
         string condition = new string('(', 130) + "true" + new string(')', 130);
         RunScript(CreateScript("try", $"if {condition}", "print wrong", "end", "catch",
-            "print {error_message}", "end")).Should().Be("[xt line 2] Condition nesting is too deep.");
+            "print {error_message}", "end")).Should().Be("[line 2] Condition nesting is too deep.");
     }
 
     [Theory]
@@ -236,6 +244,18 @@ public partial class XTScriptTests
     public void Check_MissingFileSetsCommandError()
     {
         RunCheck(Path.Combine(_tempDir, "missing.xt")).Should().Contain("not found");
+        GlobalVariables.isErrorCommand.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Run_RechecksEditedScriptBeforeExecutingTheFirstStatement()
+    {
+        string path = CreateScript("print original");
+        RunCheck(path).Should().Contain("is valid");
+
+        File.WriteAllLines(path, new[] { "print edited", "if true" });
+        RunScript(path).Should().Contain("Script not executed")
+            .And.NotContain("original").And.NotContain("edited");
         GlobalVariables.isErrorCommand.Should().BeTrue();
     }
 
@@ -326,6 +346,63 @@ public partial class XTScriptTests
                     .Should().Be("captured");
             });
         received.Should().Be("xt_test_echo \"a|b\"");
+    }
+
+    [Theory]
+    [InlineData("run xt_test_echo {1}")]
+    [InlineData("xt_test_echo {1}")]
+    [InlineData("capture result = xt_test_echo {1}")]
+    public void Pipeline_InterpolatedPipeRemainsInCommandArgument(string statement)
+    {
+        var commands = new List<string>();
+        WithCommands(new TestCommand("xt_test_echo", commands.Add),
+            new TestCommand("blue", commands.Add), () =>
+            {
+                RunScript(CreateScript(statement), "-p \"red|blue\"");
+            });
+        commands.Should().Equal("xt_test_echo red|blue");
+    }
+
+    [Fact]
+    public void Pipeline_OnlyScriptPipesSeparateStages()
+    {
+        var commands = new List<string>();
+        WithCommands(new TestCommand("xt_test_echo", commands.Add),
+            new TestCommand("xt_test_color", commands.Add), () =>
+            {
+                RunScript(CreateScript("set colors = red|xt_test_color",
+                    "run xt_test_echo {colors} | xt_test_color {1}"), "-p blue");
+            });
+        commands.Should().Equal("xt_test_echo red|xt_test_color", "xt_test_color blue");
+    }
+
+    [Fact]
+    public void Pipeline_RejectsEmptyStageBeforeRunningAnyCommands()
+    {
+        var commands = new List<string>();
+        WithCommands(new TestCommand("xt_test_echo", commands.Add),
+            new TestCommand("xt_test_unused", commands.Add), () =>
+            {
+                RunScript(CreateScript("run xt_test_echo | {1}"), "-p \"\"")
+                    .Should().Contain("[line 1] A pipeline stage cannot be empty.");
+                GlobalVariables.isErrorCommand.Should().BeTrue();
+            });
+        commands.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("run xt_test_fail {1}")]
+    [InlineData("xt_test_fail {1}")]
+    [InlineData("capture result = xt_test_fail {1}")]
+    public void CommandFailure_ReportsSourceWithoutExpandedValues(string statement)
+    {
+        WithCommands(new TestCommand("xt_test_fail", _ => GlobalVariables.isErrorCommand = true),
+            new TestCommand("xt_test_unused", _ => { }), () =>
+            {
+                RunScript(CreateScript(statement, "print saved:{error_message}"), "-p sample-value")
+                    .Should().Contain("saved:[line 1] Command failed: xt_test_fail {1}")
+                    .And.NotContain("sample-value");
+            });
     }
 
     private void WithCommands(ITerminalCommand first, ITerminalCommand second, Action action)

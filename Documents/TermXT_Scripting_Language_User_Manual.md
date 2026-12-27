@@ -22,18 +22,20 @@ xt -h
 
 `-new` writes a template to the specified file, overwriting an existing file.
 `-edit` opens the built-in editor; `xte script.xt` also opens it.
-Scripts are checked for structural errors before execution. `-check` checks
-without executing commands and reports failure through xTerminal's command error
-state. Structural checks include unmatched blocks, invalid branch ordering,
-missing assignments, empty variable names, duplicate functions and misplaced
-`break`, `continue` or `return`. Each diagnostic uses `Line N: message`.
+On each run, TermXT reads the script once, checks its structure and runs the
+same copy. Use `-check` to validate the file without executing commands. It
+reports failure through xTerminal's command error state. Structural checks
+include unmatched blocks, invalid branch ordering, missing assignments, empty
+variable names, duplicate functions and misplaced `break`, `continue` or
+`return`. Each diagnostic uses `Line N: message`.
 Any structural error prevents execution and produces a `Script not executed`
 summary. These checks happen before the script runs, so a `try/catch` inside
 the script cannot handle them.
 
-A successful check does not guarantee that expressions, commands or file paths
-will succeed at runtime. The editor adds live errors and warnings beyond the
-structural checks performed by `xt -check`.
+Run only scripts you trust. A script can run xTerminal commands and write files
+with your account's permissions. A successful check does not guarantee that
+expressions, commands or file paths will succeed at runtime. The editor adds
+live errors and warnings beyond the structural checks performed by `xt -check`.
 
 ### Editor suggestions
 
@@ -262,7 +264,8 @@ while {remaining} > 0
     set remaining = eval {remaining} - 1
 end
 
-each color in red,green,blue
+set colors = red,green,blue
+each color in {colors}
     print "{i}: {color}"
 end
 
@@ -275,6 +278,10 @@ each line in lines:report
     print "{line}"
 end
 ```
+
+TermXT has no indexed arrays. In the example, `colors` holds a single string.
+`each` splits it on commas and sets `{color}` to the current item. The counter
+`{i}` starts at 1. Use `lines:report` for one item per line if items contain commas.
 
 `loop` requires a positive integer. Numeric `each` ranges are inclusive, support
 ascending and descending order, and accept signed 32-bit endpoints. A range at
@@ -330,9 +337,13 @@ print "Continuing"
 ```
 
 Ordinary xTerminal commands can also be written without `run`. `capture` stores
-standard output, trimming its surrounding whitespace. A single `|` outside
-double quotes separates pipeline stages. Quoted pipes remain part of an argument;
-`||` is not split into pipeline stages.
+standard output, trimming its surrounding whitespace. TermXT splits the command
+at single `|` characters outside quotes before substituting variables. Quoted
+pipes, `||` and pipes inside variable values stay in the same stage. Write each
+pipeline separator directly in the script. If any stage is empty after
+substitution, TermXT rejects the pipeline before running the first command.
+Commands still parse their own arguments, so use trusted values for command
+names and shell input.
 
 ### Handling failures
 
@@ -372,8 +383,9 @@ The runtime prefix is `[line N]`; structural checks use `Line N:` and the editor
 uses locations such as `L3:C8`.
 
 For `run`, bare commands and `capture`, a command failure flag produces
-`[line N] Command failed: command text`. A thrown exception carries its own
-message with the same line prefix. A failed pipeline points to the script line
+`[line N] Command failed: command text`. TermXT shows the original command with
+placeholders intact. A command's own output or exception message can still
+include argument values. A failed pipeline points to the script line
 that invoked the pipeline, and later stages are skipped.
 
 Save this example exactly as shown. The blank second line counts:

@@ -17,9 +17,9 @@ public partial class XTScriptTests
         string output = RunScript(CreateScript(new[] { "# comment", "", "print before" }
             .Concat(statement.Split('\n')).Append("print wrong").ToArray()));
 
-        output.Should().Contain("[xt line 4]").And.NotContain("wrong");
+        output.Should().Contain("[line 4]").And.NotContain("wrong");
         if (message.Length > 0) output.Should().Contain(message);
-        output.Split("[xt line").Should().HaveCount(2);
+        output.Split("[line").Should().HaveCount(2);
         GlobalVariables.isErrorCommand.Should().BeTrue();
     }
 
@@ -32,7 +32,7 @@ public partial class XTScriptTests
         string output = RunScript(CreateScript(new[] { "# comment", "" }
             .Concat(condition.Split('\n')).Concat(new[] { "print wrong", "end" }).ToArray()));
 
-        output.Should().Contain($"[xt line {expectedLine}] Unclosed '(' in condition.")
+        output.Should().Contain($"[line {expectedLine}] Unclosed '(' in condition.")
             .And.NotContain("wrong");
         GlobalVariables.isErrorCommand.Should().BeTrue();
     }
@@ -43,7 +43,7 @@ public partial class XTScriptTests
         string output = RunScript(CreateScript("set again = true", "while {again} || not",
             "set again = false", "end", "print wrong"));
 
-        output.Should().Contain("[xt line 2] 'not' requires a condition.").And.NotContain("wrong");
+        output.Should().Contain("[line 2] 'not' requires a condition.").And.NotContain("wrong");
         GlobalVariables.isErrorCommand.Should().BeTrue();
     }
 
@@ -63,9 +63,9 @@ public partial class XTScriptTests
 
         string output = RunScript(CreateScript(script.Concat(invocation).ToArray()));
 
-        output.Should().Contain("[xt line 4]").And.Contain("out.txt").And.NotContain("wrong");
-        output.Split("[xt line").Should().HaveCount(2);
-        if (caught) output.Should().StartWith("caught:[xt line 4]");
+        output.Should().Contain("[line 4]").And.Contain("out.txt").And.NotContain("wrong");
+        output.Split("[line").Should().HaveCount(2);
+        if (caught) output.Should().StartWith("caught:[line 4]");
         GlobalVariables.isErrorCommand.Should().Be(!caught);
     }
 
@@ -77,8 +77,8 @@ public partial class XTScriptTests
         string output = RunScript(CreateScript("try", "try", "# comment", statement, "end",
             "print wrong", "catch", "print caught:{error_message}", "end", "print after:{error}"));
 
-        output.Should().Contain("caught:[xt line 4]").And.NotContain("[xt line 1]")
-            .And.NotContain("[xt line 2]").And.NotContain("wrong").And.EndWith("after:false");
+        output.Should().Contain("caught:[line 4]").And.NotContain("[line 1]")
+            .And.NotContain("[line 2]").And.NotContain("wrong").And.EndWith("after:false");
         GlobalVariables.isErrorCommand.Should().BeFalse();
     }
 
@@ -89,8 +89,8 @@ public partial class XTScriptTests
     {
         string output = RunScript(CreateScript("try", "", statement, "print wrong", "end", "print after:{error}"));
 
-        output.Should().Contain("[xt line 3]").And.NotContain("wrong").And.EndWith("after:true");
-        output.Split("[xt line").Should().HaveCount(2);
+        output.Should().Contain("[line 3]").And.NotContain("wrong").And.EndWith("after:true");
+        output.Split("[line").Should().HaveCount(2);
         GlobalVariables.isErrorCommand.Should().BeTrue();
     }
 
@@ -101,7 +101,7 @@ public partial class XTScriptTests
             "catch", "append \"missing folder/second.txt\" text", "end", "catch",
             "print caught:{error_message}", "end"));
 
-        output.Should().StartWith("caught:[xt line 5]").And.Contain("second.txt").And.NotContain("first.txt");
+        output.Should().StartWith("caught:[line 5]").And.Contain("second.txt").And.NotContain("first.txt");
         GlobalVariables.isErrorCommand.Should().BeFalse();
     }
 
@@ -113,7 +113,7 @@ public partial class XTScriptTests
     {
         string output = RunScript(CreateScript("# comment", "", statement, "print saved:{error_message}"));
 
-        output.Should().Contain($"[xt line 3] {message}").And.Contain($"saved:[xt line 3] {message}");
+        output.Should().Contain($"[line 3] {message}").And.Contain($"saved:[line 3] {message}");
         GlobalVariables.isErrorCommand.Should().BeTrue();
     }
 
@@ -135,9 +135,9 @@ public partial class XTScriptTests
         }), new TestCommand("xt_test_later", _ => Console.WriteLine("wrong")), () =>
         {
             string output = RunScript(CreateScript("# comment", "", statement));
-            output.Should().Contain(throws ? "[xt line 3] test failure" : "[xt line 3] Command failed:")
+            output.Should().Contain(throws ? "[line 3] test failure" : "[line 3] Command failed:")
                 .And.NotContain("wrong");
-            output.Split("[xt line").Should().HaveCount(2);
+            output.Split("[line").Should().HaveCount(2);
             GlobalVariables.isErrorCommand.Should().BeTrue();
         });
     }

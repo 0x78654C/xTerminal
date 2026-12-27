@@ -184,7 +184,7 @@ print ""Done!""
                 if (rest.StartsWith("-check "))
                 {
                     string checkFile = FileSystem.SanitizePath(TermXtSyntax.Unquote(rest.Substring(7).Trim()), currentDir);
-                    GlobalVariables.isErrorCommand = CheckScript(checkFile) > 0;
+                    GlobalVariables.isErrorCommand = !TryLoadValidatedScript(checkFile, out _);
                     return;
                 }
 
@@ -204,21 +204,14 @@ print ""Done!""
                     scriptPath = FileSystem.SanitizePath(TermXtSyntax.Unquote(rest.Trim()), currentDir);
                 }
 
-                if (!File.Exists(scriptPath))
-                {
-                    FileSystem.WarningWriteLine($"Script not found: {scriptPath}");
-                    GlobalVariables.isErrorCommand = true;
-                    return;
-                }
-
-                // Auto-validate before running — abort if syntax errors found.
-                if (CheckScript(scriptPath, silent: true) > 0)
+                // Run the same in-memory source that passed the structural checks.
+                if (!TryLoadValidatedScript(scriptPath, out var lines, silent: true))
                 {
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
 
-                var engine = new ScriptEngine(scriptPath, scriptArgs);
+                var engine = new ScriptEngine(lines, scriptArgs);
                 engine.Run();
             }
             catch (Exception ex)
@@ -233,19 +226,16 @@ print ""Done!""
             return TermXtSyntax.ParseArguments(input);
         }
 
-        /// <summary>
-        /// Validates script syntax. Returns the number of errors found.
-        /// When silent is true, no success message is printed (used for auto-check before run).
-        /// </summary>
-        private static int CheckScript(string path, bool silent = false)
+        private static bool TryLoadValidatedScript(string path, out string[] lines, bool silent = false)
         {
             if (!File.Exists(path))
             {
+                lines = Array.Empty<string>();
                 FileSystem.WarningWriteLine($"Script not found: {path}");
-                return 1;
+                return false;
             }
 
-            string[] lines = File.ReadAllLines(path);
+            lines = File.ReadAllLines(path);
             var diagnostics = TermXtSyntax.Validate(lines);
             int errors = diagnostics.Count;
             foreach (var diagnostic in diagnostics)
@@ -259,7 +249,7 @@ print ""Done!""
             else if (errors > 0)
                 FileSystem.ColorConsoleText(ConsoleColor.Red, $"\n  ✗ Found {errors} error(s). Script not executed.\n");
 
-            return errors;
+            return errors == 0;
         }
 
         // ── Script Engine ────────────────────────────────────────────────────
@@ -289,9 +279,9 @@ print ""Done!""
 
             private readonly DataTable _calc = new DataTable();
 
-            public ScriptEngine(string path, string[] scriptArgs)
+            public ScriptEngine(string[] lines, string[] scriptArgs)
             {
-                _lines = File.ReadAllLines(path);
+                _lines = lines;
                 for (int i = 0; i < scriptArgs.Length; i++)
                     _vars[$"{i + 1}"] = scriptArgs[i];
 
@@ -327,24 +317,21 @@ print ""Done!""
                     int lineNumber = _pc + 1;
                     try
                     {
-                        string line = Interpolate(raw);
-                        string keyword = TermXtSyntax.Keyword(line);
-
-                        switch (keyword)
+                        switch (TermXtSyntax.Keyword(raw))
                         {
-                            case "set": ExecSet(line); _pc++; break;
+                            case "set": ExecSet(Interpolate(raw)); _pc++; break;
                             case "print": ExecPrint(raw); _pc++; break;
-                            case "run": ExecRun(line); _pc++; break;
-                            case "capture": ExecCapture(line); _pc++; break;
-                            case "input": ExecInput(line); _pc++; break;
-                            case "read": ExecRead(line); _pc++; break;
-                            case "wait": ExecWait(line); _pc++; break;
+                            case "run": ExecRun(raw[3..].Trim()); _pc++; break;
+                            case "capture": ExecCapture(raw); _pc++; break;
+                            case "input": ExecInput(Interpolate(raw)); _pc++; break;
+                            case "read": ExecRead(Interpolate(raw)); _pc++; break;
+                            case "wait": ExecWait(Interpolate(raw)); _pc++; break;
                             case "write": ExecFileWrite(raw, append: false); _pc++; break;
                             case "append": ExecFileWrite(raw, append: true); _pc++; break;
                             case "exit": _stopRequested = true; break;
                             case "break": _breakRequested = true; _pc++; break;
                             case "continue": _continueRequested = true; _pc++; break;
-                            case "return": ExecReturn(line); break;
+                            case "return": ExecReturn(Interpolate(raw)); break;
                             case "if": ExecIf(end); break;
                             case "loop": ExecuteLoop(ExecLoop, end); break;
                             case "while": ExecuteLoop(ExecWhile, end); break;
@@ -353,7 +340,7 @@ print ""Done!""
                             case "try": ExecTry(end); break;
                             case "func": SkipBlock(); break;
                             default:
-                                ExecRun("run " + line);
+                                ExecRun(raw);
                                 _pc++;
                                 break;
                         }
@@ -558,9 +545,8 @@ print ""Done!""
                 return end;
             }
 
-            private void ExecRun(string line)
+            private void ExecRun(string cmdLine)
             {
-                string cmdLine = line[3..].Trim();
                 if (string.IsNullOrEmpty(cmdLine)) return;
 
                 ResetCommandState();
@@ -1179,53 +1165,41 @@ print ""Done!""
                 error.Reported = true;
             }
 
-            /// <summary>
-            /// Splits a command line on single pipe <c>|</c> characters,
-            /// leaving double-pipe <c>||</c> sequences intact.
-            /// </summary>
-            private static string[] SplitPipes(string cmdLine)
+            private void ExecutePipeline(string cmdLine)
             {
-                return FileSystem.SplitPipeline(cmdLine);
-            }
-
-            /// <summary>
-            /// Executes a command line, handling pipe chains when present.
-            /// </summary>
-            private static void ExecutePipeline(string cmdLine)
-            {
-                var stages = SplitPipes(cmdLine);
-                if (stages.Length > 1)
+                // Only pipes in the script delimit stages. Expand all values before dispatch.
+                var stages = FileSystem.SplitPipeline(cmdLine);
+                for (int i = 0; i < stages.Length; i++)
                 {
-                    GlobalVariables.isPipeCommand = true;
-                    GlobalVariables.pipeCmdCount = stages.Length - 1;
-                    GlobalVariables.pipeCmdCountTemp = GlobalVariables.pipeCmdCount;
+                    stages[i] = Interpolate(stages[i]).Trim();
+                    if (stages.Length > 1 && stages[i].Length == 0)
+                        throw new FormatException("A pipeline stage cannot be empty.");
+                }
 
-                    try
+                if (stages.Length == 1)
+                {
+                    CommandRepository.GetCommand(stages[0])?.Execute(stages[0]);
+                    return;
+                }
+
+                GlobalVariables.isPipeCommand = true;
+                GlobalVariables.pipeCmdCount = stages.Length - 1;
+                GlobalVariables.pipeCmdCountTemp = GlobalVariables.pipeCmdCount;
+                try
+                {
+                    foreach (var stage in stages)
                     {
-                        foreach (var stage in stages)
-                        {
-                            string stageTrimmed = stage.Trim();
-                            if (stageTrimmed.Length == 0)
-                                throw new FormatException("A pipeline stage cannot be empty.");
-                            var cmd = CommandRepository.GetCommand(stageTrimmed);
-                            if (cmd != null) cmd.Execute(stageTrimmed);
-                            GlobalVariables.pipeCmdCount--;
-                            if (GlobalVariables.isErrorCommand) break;
-                        }
-                    }
-                    finally
-                    {
-                        GlobalVariables.isPipeCommand = false;
-                        GlobalVariables.pipeCmdOutput = string.Empty;
-                        GlobalVariables.pipeCmdCount = 0;
-                        GlobalVariables.pipeCmdCountTemp = 0;
+                        CommandRepository.GetCommand(stage)?.Execute(stage);
+                        GlobalVariables.pipeCmdCount--;
+                        if (GlobalVariables.isErrorCommand) break;
                     }
                 }
-                else
+                finally
                 {
-                    var cmd = CommandRepository.GetCommand(cmdLine);
-                    if (cmd != null)
-                        cmd.Execute(cmdLine);
+                    GlobalVariables.isPipeCommand = false;
+                    GlobalVariables.pipeCmdOutput = string.Empty;
+                    GlobalVariables.pipeCmdCount = 0;
+                    GlobalVariables.pipeCmdCountTemp = 0;
                 }
             }
         }
