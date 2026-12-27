@@ -279,6 +279,31 @@ public partial class XTScriptTests
     }
 
     [Theory]
+    [InlineData("", "apple: 3|banana: 2|orange: 1")]
+    [InlineData("-p -list \"pear,red apple,PEAR,plum,Red Apple\" top", "pear: 2|red apple: 2")]
+    [InlineData("-p -list \"apple,app,APP\"", "app: 2|apple: 1")]
+    [InlineData("-p -list \"\"", "")]
+    public void MostCommon_RanksWholeItemsAndKeepsTiesInFirstSeenOrder(string args, string expected)
+    {
+        string example = Path.Combine(AppContext.BaseDirectory, "TermXT_Examples", "most_common.xt");
+        RunScriptLines('"' + example + '"', args).Should().Equal(expected.Split('|', StringSplitOptions.RemoveEmptyEntries));
+        GlobalVariables.isErrorCommand.Should().BeFalse();
+    }
+
+    [Fact]
+    public void MostCommon_RanksFileLinesByNumericCountAndPreservesCommas()
+    {
+        string example = Path.Combine(AppContext.BaseDirectory, "TermXT_Examples", "most_common.xt");
+        File.WriteAllLines(Path.Combine(_tempDir, "my list.txt"),
+            new[] { "red, green", "   ", "Red, Green", "blue" }.Concat(Enumerable.Repeat("yellow", 10)));
+
+        RunScriptLines('"' + example + '"', "-p \"my list.txt\"")
+            .Should().Equal("yellow: 10", "red, green: 2", "blue: 1");
+        RunScriptLines('"' + example + '"', "-p \"my list.txt\" top").Should().Equal("yellow: 10");
+        GlobalVariables.isErrorCommand.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData("", "reader")]
     [InlineData("-p \"Ada Lovelace\"", "Ada Lovelace")]
     public void DocumentedLanguageDemo_RunsAndWritesExpectedFile(string args, string name)

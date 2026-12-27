@@ -1,0 +1,85 @@
+# Run with no arguments for a demo, or supply a list or a file with one item per line.
+# xt most_common.xt -p -list "apple,banana,apple,pear"
+# xt most_common.xt -p fruits.txt top
+# Omit "top" for the full ranking. This example rescans the list for each distinct item.
+
+set fromFile = false
+set topOnly = false
+if {argc} == 0
+    set items = orange,apple,banana,Apple,apple,banana
+elif {1} == -list
+    if {argc} < 2
+        print "Usage: xt most_common.xt -p -list <items> [top]"
+        exit
+    end
+    set items = "{2}"
+    if {3} == top
+        set topOnly = true
+    end
+else
+    read items = "{1}"
+    if {error}
+        exit
+    end
+    set fromFile = true
+    if {2} == top
+        set topOnly = true
+    end
+end
+
+# Call the named function for every item. The optional second argument is the
+# value to match. A leading comma keeps empty lists and range-like text literal.
+func visit
+    if {fromFile}
+        each item in lines:items
+            call {1} {item} {2}
+        end
+    else
+        each item in ,{items}
+            call {1} {item} {2}
+        end
+    end
+end
+
+func tally
+    if {1} == {2}
+        set count = eval {count} + 1
+        set seen = {seen}{i},
+    end
+end
+
+# Store positions so commas and spaces in a file line remain part of the item.
+func countItem
+    if {1} == "" || {seen} contains ",{i},"
+        return
+    end
+    set count = 0
+    call visit tally {1}
+    # The inner loop restores {i} to the item's first position.
+    set counts = {counts}{count}:{i},
+    if {count} > {highest}
+        set highest = {count}
+    end
+end
+
+func printMatch
+    if {counts} contains ",{highest}:{i},"
+        print "{1}: {highest}"
+    end
+end
+
+set seen = ,
+set counts = ,
+set highest = 0
+call visit countItem
+
+# Visit counts from high to low. Ties keep their original order.
+while {highest} > 0
+    if {counts} contains ",{highest}:"
+        call visit printMatch
+    end
+    if {topOnly}
+        break
+    end
+    set highest = eval {highest} - 1
+end

@@ -4,13 +4,8 @@ Current version: **1.0.4**.
 
 TermXT runs `.xt` scripts inside xTerminal. A script can use variables,
 conditions, loops, functions, file operations and xTerminal commands.
-This edition explains how TermXT validates scripts, handles pipes in variable
-values and reports command failures.
-
-Earlier editions are available as PDFs for
-[1.0.3](TermXT_Scripting_Language_User_Manual_v1.0.3.pdf),
-[1.0.2](TermXT_Scripting_Language_User_Manual_v1.0.2.pdf) and
-[1.0.0](TermXT_Scripting_Language_User_Manual_v1.0.0.pdf).
+This edition also shows how to draw a scene and build an interactive Windows
+form with buttons, text boxes and labels.
 
 ## Running and checking scripts
 
@@ -95,7 +90,7 @@ reports these additional diagnostics:
 | --- | --- |
 | `XT1001` | Invalid condition syntax, such as an unclosed quote or parenthesis, or a missing operand. |
 | `XT1002` | Invalid `each` syntax or a numeric range endpoint outside the 32-bit integer range. |
-| `XT1003` | Missing or unknown function name, or malformed quoted arguments to `call`. |
+| `XT1003` | Missing function, unknown button handler or malformed arguments to `call`. |
 | `XT1004` | A constant `loop` count is not a positive 32-bit integer. |
 | `XT1005` | An invalid constant `eval`, `substr` or `replace` expression. |
 | `XT1006` | Missing or malformed arguments to `write` or `append`. |
@@ -431,11 +426,144 @@ after the supplied text. `write "empty line.txt" ""` writes one empty line. Pare
 directories must already exist. File-write text supports interpolation and
 escape sequences in the script literal; substituted file contents are preserved.
 
+## Native graphics
+
+Use `gfx window` to prepare a canvas. Draw on it and use `gfx show` to open a
+resizable window. The script resumes when you close the window or press **Esc**.
+
+```text
+gfx window 640 360 "My first window"
+gfx clear #161936
+gfx circle 320 144 72 #FFBC6B
+gfx text 240 244 24 #FFFFFF "Hello, TermXT!"
+gfx show
+```
+
+Use whole pixels from the top left, with `x` increasing rightward and `y` downward.
+Colors use `#RRGGBB` or `#AARRGGBB`. Alpha ranges from `00` (transparent) to
+`FF` (opaque). Brackets mark optional arguments.
+
+| Command | Arguments and effect |
+| --- | --- |
+| `gfx window` | `width height "title"` creates a black canvas, replacing the previous drawing and controls. Each dimension can be 1 to 4096 pixels. |
+| `gfx clear` | `color` fills the canvas and keeps its controls. |
+| `gfx rect` | `x y width height color [bottomColor]` fills a rectangle. A second color adds a vertical gradient. |
+| `gfx circle` | `x y radius color` draws a filled circle centered at `x y`. |
+| `gfx line` | `x1 y1 x2 y2 color [thickness]` draws a line. Default width is 1. |
+| `gfx polygon` | `color x1 y1 x2 y2 x3 y3 ...` fills a shape with three or more points. |
+| `gfx text` | `x y size color "text"` draws text with the given font size in pixels. |
+| `gfx save` | `"scene.png"` saves the drawing without the window or controls. It replaces an existing PNG. Relative paths use the current directory. |
+
+Run [sunset.xt](TermXT_Examples/sunset.xt) with `xt Documents\TermXT_Examples\sunset.xt`. Add `-p sunset.png` to save it without a window.
+
+![A sailboat at sunset drawn by the TermXT example](../media/termxt-sunset.png)
+
+## Buttons, text boxes and labels
+
+Run [greeting_card.xt](TermXT_Examples/greeting_card.xt) from the repository root.
+
+```text
+xt Documents\TermXT_Examples\greeting_card.xt
+```
+
+Type a name and press **Enter** or click **Update card**. **Clear** resets the
+greeting and returns focus to the text box. **Close** or **Esc** dismisses the window.
+
+![The greeting card window after entering Ada and clicking Update card](../media/termxt-greeting-card.png)
+
+### Build a small form
+
+Save this example as `hello.xt` and run `xt hello.xt`. Each control has a unique,
+case-insensitive ID followed by its position and size in pixels.
+
+```text
+gfx window 400 210 "Say hello"
+gfx clear #14334A
+gfx label prompt 24 16 352 26 "Your name"
+gfx textbox name 24 48 352 30
+gfx button greet 24 94 166 38 "Say hello" sayHello
+gfx button reset 210 94 166 38 "Clear" clearForm
+gfx label reply 24 148 352 38 "Ready" #FFDA93 20
+gfx show
+
+func sayHello
+    gfx get name
+    gfx set reply "Hello, {result}!"
+end
+
+func clearForm
+    gfx set name ""
+    gfx set reply "Ready"
+    gfx focus name
+end
+```
+
+Clicking a button calls its named function with the button ID in `{1}`.
+`gfx get name` copies the current text into `{result}`. Use it before another
+function call or `gfx get` replaces it. The window stays open between clicks.
+
+## Control reference
+
+Declare the controls after `gfx window` and before `gfx show`. The drawing and
+controls resize together. A label displays text, a text box accepts a single
+line of input, and a button calls a TermXT function.
+
+```text
+gfx label id x y width height "text" [color] [size]
+gfx textbox id x y width height ["initial text"]
+gfx button id x y width height "caption" function [color]
+```
+
+Labels default to white text at 16 pixels. A button's optional color sets its
+opaque background. Give each control its own ID, even when two buttons call
+the same function. The function can appear after `gfx show`.
+
+| Statement | Effect |
+| --- | --- |
+| `gfx get id` | Read a label, text box or button caption into `{result}`. |
+| `gfx set id "text"` | Update the control immediately. Use `""` to clear its text. |
+| `gfx focus id` | Move keyboard focus to a visible text box or button. |
+| `gfx show` | Display the form and handle clicks until it closes. Text values remain available after the window closes. |
+| `gfx close` | Close the displayed window from a button function. The script continues after `gfx show` once the function returns. |
+
+### Keyboard and button handlers
+
+Use **Tab** to move through text boxes and buttons in declaration order. In a
+text box, **Enter** activates the first button. **Esc** closes the form.
+Keep button functions short because the window waits for each function to return.
+
+To share one handler between buttons, compare `{1}` with the button ID. In the
+previous example, replace the two button declarations with these lines.
+
+```text
+gfx button greet 24 94 166 38 "Say hello" handleClick
+gfx button done 210 94 166 38 "Close" handleClick
+```
+
+Replace the two functions with this one.
+
+```text
+func handleClick
+    if {1} == done
+        gfx close
+        return
+    end
+    gfx get name
+    gfx set reply "Hello, {result}!"
+end
+```
+
+Use `xt -check hello.xt` to check the syntax without opening the window.
+Unknown control IDs and duplicate declarations produce runtime errors.
+An unhandled exception in a button function closes the window. A `try/catch`
+around `gfx show` can report the original failing line.
+
 ## Examples and changes in 1.0.4
 
-The [example directory](TermXT_Examples/) contains `greet.xt`, `countdown.xt`,
-`portcheck.xt`, `sysreport.xt`, `netaudit.xt`, and
-[`language_features.xt`](TermXT_Examples/language_features.xt).
+The [example directory](TermXT_Examples/) includes [language_features.xt](TermXT_Examples/language_features.xt),
+[most_common.xt](TermXT_Examples/most_common.xt) for ranking repeated items,
+[sunset.xt](TermXT_Examples/sunset.xt) for drawing and [greeting_card.xt](TermXT_Examples/greeting_card.xt)
+for interactive controls.
 
 ```text
 xt Documents\TermXT_Examples\language_features.xt -p "Ada Lovelace"
@@ -446,6 +574,10 @@ demonstrates optional arguments, functions, compact/grouped conditions, quoted
 paths and recovery from a deliberate arithmetic error.
 
 ### New in 1.0.4
+
+The `gfx` commands create native windows, draw shapes and text, export PNGs
+and connect buttons to functions. The editor suggests commands after `gfx`
+and function names after a button caption.
 
 TermXT validates and runs the same in-memory copy of a script. Running a file
 after `xt -check` always checks the current contents again.

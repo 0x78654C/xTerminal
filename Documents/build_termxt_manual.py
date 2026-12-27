@@ -25,7 +25,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    BaseDocTemplate, Frame, PageBreak, PageTemplate, Paragraph, Preformatted, Spacer, Table, TableStyle,
+    BaseDocTemplate, Frame, Image, PageBreak, PageTemplate, Paragraph, Preformatted, Spacer, Table, TableStyle,
 )
 from reportlab.platypus.tableofcontents import TableOfContents
 
@@ -69,8 +69,8 @@ STYLES = {
                             textColor=INK),
     'table_header': ParagraphStyle('table_header', fontName=BOLD, fontSize=9.1,
                                    leading=12.5, textColor=colors.white),
-    'toc': ParagraphStyle('toc', fontName=BODY, fontSize=11, leading=16,
-                          textColor=INK, spaceBefore=7),
+    'toc': ParagraphStyle('toc', fontName=BODY, fontSize=11, leading=15,
+                          textColor=INK, spaceBefore=4),
 }
 
 
@@ -166,7 +166,8 @@ def build(source, output, version):
             story.append(Paragraph('TermXT scripting<br/>language user manual', STYLES['title']))
         elif line.startswith('## '):
             flush()
-            if line.startswith('## Examples and changes'):
+            if line.startswith(('## Native graphics', '## Buttons, text boxes', '## Control reference',
+                                '## Examples and changes')):
                 story.append(PageBreak())
             if not contents_added:
                 story.append(Spacer(1, 14))
@@ -181,6 +182,10 @@ def build(source, output, version):
         elif line.startswith('### '):
             flush()
             story.append(Paragraph(inline(line[4:]), STYLES['subsection']))
+        elif picture := re.fullmatch(r'!\[[^\]]*\]\(([^)]+)\)', line):
+            flush()
+            path = (source.parent / picture[1]).resolve()
+            story.append(Image(str(path), width=CONTENT_WIDTH - 12, height=198, kind='proportional'))
         elif line.startswith('```'):
             flush()
             code = []
@@ -249,23 +254,21 @@ def build(source, output, version):
 def verify(output, version):
     import pymupdf
 
-    review = DOCUMENTS.parent / 'tmp' / 'pdfs' / f'termxt-v{version}'
+    review = DOCUMENTS.parent / 'obj' / 'pdfs' / f'termxt-v{version}'
     review.mkdir(parents=True, exist_ok=True)
-    original = DOCUMENTS / 'TermXT_Scripting_Language_User_Manual_v1.0.2.pdf'
-    if original.exists():
-        with pymupdf.open(original) as old:
-            print(f'Older PDF: {len(old)} pages; {old[0].get_text()[:160]!r}')
-            old[0].get_pixmap(matrix=pymupdf.Matrix(1, 1)).save(str(review / 'original-cover.png'))
     with pymupdf.open(output) as pdf:
         full_text = '\n'.join(page.get_text() for page in pdf)
-        for required in [version, '{argc}', 'Conditions', 'Functions', '128', 'language_features.xt',
+        for required in [f'Current version: {version}', '{argc}', 'Conditions', 'Functions', '128', 'language_features.xt',
+                         'gfx button', 'gfx textbox', 'gfx label', 'gfx get', 'gfx set', 'greeting_card.xt',
                          'Editor diagnostics and line display', '[line 4]', 'L2:C10',
                          'XT1001', 'XT1006', 'XT2001', 'XT2005', ':next-error', ':next-warning']:
             if required not in full_text:
                 raise RuntimeError(f'Missing expected PDF text: {required}')
-        for obsolete in ['[xt line', 'Current version: 1.0.2', '### ']:
+        for obsolete in ['[xt line', 'Earlier editions are available', '### ', '![']:
             if obsolete in full_text:
                 raise RuntimeError(f'Obsolete or unrendered PDF text: {obsolete}')
+        if sum(len(page.get_images()) for page in pdf) < 2:
+            raise RuntimeError('Missing graphics or controls illustration')
         for page in pdf:
             if not page.get_text().strip():
                 raise RuntimeError(f'Blank page: {page.number + 1}')

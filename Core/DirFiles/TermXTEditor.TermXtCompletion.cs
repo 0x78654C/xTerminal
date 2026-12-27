@@ -16,6 +16,7 @@ namespace Core.DirFiles
             LinesVariable,
             EachIn,
             EachSource,
+            Graphics,
             Condition,
             Command
         }
@@ -29,6 +30,7 @@ namespace Core.DirFiles
             {
                 ["set"] = "set <name> = <value>",
                 ["print"] = "print <text>",
+                ["gfx"] = "gfx window <width> <height> \"title\" ... gfx show",
                 ["run"] = "run <command>",
                 ["capture"] = "capture <name> = <command>",
                 ["input"] = "input <name> = <prompt>",
@@ -98,7 +100,7 @@ namespace Core.DirFiles
                 {
                     case "set": case "print": case "run": case "capture": case "input":
                     case "read": case "write": case "append": case "wait": case "loop":
-                    case "each": case "func": case "call": case "elif": case "end": return true;
+                    case "each": case "func": case "call": case "gfx": case "elif": case "end": return true;
                 }
             }
             return false;
@@ -118,7 +120,7 @@ namespace Core.DirFiles
             manual |= reuse && _termXtCompletionManual;
             bool immediate = kind == TermXtCompletionKind.Variable ||
                 kind == TermXtCompletionKind.LinesVariable || kind == TermXtCompletionKind.Function ||
-                kind == TermXtCompletionKind.Command;
+                kind == TermXtCompletionKind.Command || kind == TermXtCompletionKind.Graphics;
             if (!manual && !immediate && prefix.Length < 2)
             {
                 DismissCompletion();
@@ -201,9 +203,16 @@ namespace Core.DirFiles
             while (argumentStart < _cursorCol && char.IsWhiteSpace(line[argumentStart]))
                 argumentStart++;
 
-            if (command == "call")
+            if (command == "gfx" && startColumn == argumentStart)
             {
-                startColumn = argumentStart;
+                kind = TermXtCompletionKind.Graphics;
+                return true;
+            }
+
+            int handlerStart = command == "gfx" ? ButtonHandlerStart(line, argumentStart) : -1;
+            if (command == "call" || (handlerStart >= 0 && handlerStart <= _cursorCol))
+            {
+                startColumn = command == "call" ? argumentStart : handlerStart;
                 prefix = line.Substring(startColumn, _cursorCol - startColumn);
                 foreach (char c in prefix)
                     if (!IsTermXtCompletionPart(c, TermXtCompletionKind.Function)) return false;
@@ -277,6 +286,10 @@ namespace Core.DirFiles
                     foreach (string command in _termXtCommandNames)
                         if (labels.Add(command)) items.Add(new CompletionItem(command, command, "command", "xTerminal command", 10));
                     break;
+                case TermXtCompletionKind.Graphics:
+                    foreach (var command in TermXtSyntax.GraphicsCommands)
+                        items.Add(new CompletionItem(command.Key, command.Key, "graphics", command.Value.Usage, 0));
+                    break;
                 case TermXtCompletionKind.Command:
                     foreach (string command in _termXtCommandNames)
                         items.Add(new CompletionItem(command, command, "command", "xTerminal command: " + command, 0));
@@ -326,6 +339,25 @@ namespace Core.DirFiles
         private static void AddTermXtWordCompletion(List<CompletionItem> items, string word, string kind)
         {
             items.Add(new CompletionItem(word, word, kind, s_termXtCompletionDetails[word], 0));
+        }
+
+        private static int ButtonHandlerStart(string line, int position)
+        {
+            try
+            {
+                if (!TermXtSyntax.ReadArgument(line, ref position).Equals("button", StringComparison.OrdinalIgnoreCase))
+                    return -1;
+                // Skip the ID, four coordinates and caption, respecting quotes.
+                for (int i = 0; i < 6; i++)
+                {
+                    if (position == line.Length) return -1;
+                    TermXtSyntax.ReadArgument(line, ref position);
+                }
+                if (position == line.Length) return -1;
+                while (position < line.Length && char.IsWhiteSpace(line[position])) position++;
+                return position;
+            }
+            catch (FormatException) { return -1; } // A quoted caption is still being typed.
         }
 
         private static bool IsTermXtCompletionPart(char c, TermXtCompletionKind kind)

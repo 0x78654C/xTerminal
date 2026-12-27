@@ -9,6 +9,12 @@ public partial class TermXTEditorSyntaxTests
 {
     [Theory]
     [InlineData("pr$$", "print", "keyword", "print <text>")]
+    [InlineData("gf$$", "gfx", "keyword", "gfx window")]
+    [InlineData("gfx ci$$", "circle", "graphics", "<radius>")]
+    [InlineData("gfx te$$", "textbox", "graphics", "<id>")]
+    [InlineData("gfx bu$$", "button", "graphics", "<function>")]
+    [InlineData("gfx button greet 0 0 100 30 \"Say hello\" sa$$\nfunc sayHello\nend", "sayHello", "function", "sayHello")]
+    [InlineData("GFX $$", "show", "graphics", "gfx show")]
     [InlineData("  CaP$$", "capture", "keyword", "capture <name>")]
     [InlineData("set value = su$$", "substr", "function", "<start> <length>")]
     [InlineData("SET\tvalue=RE$$", "replace", "function", "<old> <new>")]

@@ -57,6 +57,21 @@ namespace Core.DirFiles
                         }
                     }
                 }
+                else if (keyword == "gfx")
+                {
+                    int from = ButtonHandlerStart(raw, argumentStart);
+                    if (from >= 0 && from < raw.Length)
+                    {
+                        int to = from;
+                        try
+                        {
+                            string handler = TermXtSyntax.ReadArgument(raw, ref to);
+                            if (!HasTermXtInterpolation(handler) && !functions.Contains(handler))
+                                AddDiagnostic(i, from, to, "XT1003", "Function '" + handler + "' not found.");
+                        }
+                        catch (FormatException) { /* Structural validation reports unfinished quotes. */ }
+                    }
+                }
                 else if (keyword == "call")
                 {
                     try

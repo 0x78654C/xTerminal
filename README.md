@@ -606,6 +606,7 @@ Example:
                    set <var> = upper/lower/len/trim   : String operations.
                    set <var> = substr/replace          : Substring and replace.
                    print "text with {var}"            : Output with interpolation.
+                   gfx window <w> <h> "title"         : Start a canvas. Use gfx show to open the window.
                    run <command>                      : Execute any xTerminal command (supports pipes).
                    capture <var> = <command>           : Store command output in a variable (supports pipes).
                    input <var> = "prompt"              : Read user input.
@@ -854,6 +855,46 @@ Arguments passed after `-p` are available as `{1}`, `{2}`, and so on. Use `{argc
 | `wait ms` | Pause execution. |
 | `exit` | Stop the script. |
 
+### Native graphics
+
+TermXT draws on a Windows Forms canvas using the Windows desktop support built into xTerminal. Run `xt Documents\TermXT_Examples\sunset.xt` from the repository root to open the [sunset demo](Documents/TermXT_Examples/sunset.xt). It needs no external graphics libraries or image files.
+
+![A sailboat on a mountain lake at sunset, drawn with TermXT](media/termxt-sunset.png)
+
+Try this small script to draw a circle and a label.
+
+```text
+gfx window 640 360 "My first window"
+gfx clear #161936
+gfx circle 320 144 72 #FFBC6B
+gfx text 240 244 24 #FFFFFF "Hello, TermXT!"
+gfx show
+print "Window closed"
+```
+
+`gfx window` creates a black canvas or replaces the previous one. Dimensions range from 1 to 4096 pixels per side. Coordinates start at the upper left and increase rightward and downward. Use integer pixels and colors in `#RRGGBB` or `#AARRGGBB` format.
+
+| Statement | Effect |
+| --- | --- |
+| `gfx clear color` | Fill the canvas with one color. |
+| `gfx rect x y width height color [bottomColor]` | Draw a filled rectangle. A second color adds a vertical gradient. |
+| `gfx circle x y radius color` | Draw a filled circle centered at `x y`. |
+| `gfx line x1 y1 x2 y2 color [thickness]` | Draw a line, one pixel wide by default. |
+| `gfx polygon color x1 y1 x2 y2 x3 y3 ...` | Fill a polygon with three or more points. |
+| `gfx text x y size color "text"` | Draw text using a font size in pixels. |
+| `gfx show` | Display the canvas in a resizable window. Close it or press **Esc** to continue the script. |
+| `gfx save "scene.png"` | Write the canvas to a PNG file, replacing the file if it exists. Relative paths use xTerminal's current directory. |
+
+Use `xt Documents\TermXT_Examples\sunset.xt -p sunset.png` to save the demo without opening a window. The canvas stays available until the script ends or starts a new canvas.
+
+### Buttons, text boxes and labels
+
+Run `xt Documents\TermXT_Examples\greeting_card.xt` from the repository root. Type a name and press **Enter** or choose **Update card**. **Clear** resets the form. **Close** or **Esc** returns to the script.
+
+![A TermXT form showing a personalized greeting](media/termxt-greeting-card.png)
+
+Declare `gfx label`, `gfx textbox` and `gfx button` before `gfx show`. Each button calls a TermXT function with its ID in `{1}`. Use `gfx get` to read text into `{result}`, `gfx set` to change it, `gfx focus` to move focus and `gfx close` to dismiss the form. PNG export includes the drawing only. See the [control reference](Documents/TermXT_Scripting_Language_User_Manual.md#control-reference).
+
 ### Conditions
 
 TermXT supports truthy checks, `not`, logical operators, numeric comparisons, and text comparisons. Parentheses group conditions; precedence is `not`, then `&&`, then `||`. Compact forms such as `{count}>=2&&{count}<5` work. Operators inside quoted text or variable values remain literal.
@@ -928,6 +969,9 @@ Ready-to-run `.xt` scripts are provided in the [`Documents/TermXT_Examples/`](Do
 | Script | Description | Usage |
 | --- | --- | --- |
 | [`greet.xt`](Documents/TermXT_Examples/greet.xt) | Beginner demo — variables, `input`, `if`, numeric range loop, `func`/`call`/`return`. | `xt greet.xt` |
+| [`most_common.xt`](Documents/TermXT_Examples/most_common.xt) | Ranks a small list or file by frequency, ignoring case. Add `top` to show all ties for first place. | `xt most_common.xt -p -list "pear,apple,pear"` or `xt most_common.xt -p fruits.txt top` |
+| [`sunset.xt`](Documents/TermXT_Examples/sunset.xt) | Draws a landscape in a native window or saves it as a PNG. | `xt sunset.xt` or `xt sunset.xt -p sunset.png` |
+| [`greeting_card.xt`](Documents/TermXT_Examples/greeting_card.xt) | Personalizes a greeting with a text box, labels and three buttons. | `xt greeting_card.xt` |
 | [`countdown.xt`](Documents/TermXT_Examples/countdown.xt) | Countdown timer using `while`, `eval` arithmetic, and `wait`. Warns at ≤ 5 seconds. | `xt countdown.xt -p 30 "Coffee break"` |
 | [`portcheck.xt`](Documents/TermXT_Examples/portcheck.xt) | Checks a comma-separated list of ports on a target host and summarises open / closed results. | `xt portcheck.xt -p github.com 22,80,443` |
 | [`sysreport.xt`](Documents/TermXT_Examples/sysreport.xt) | Collects PC, BIOS, storage, network interface, and external-IP info and saves a timestamped report file. | `xt sysreport.xt` |

@@ -67,6 +67,12 @@ TermXT Script Language Reference:
     wait <ms>                          : Pause execution in milliseconds.
     exit                               : Stop script.
 
+Native graphics (pixels, #RRGGBB or #AARRGGBB):
+    " + string.Join(Environment.NewLine + "    ", TermXtSyntax.GraphicsCommands.Values.Select(c => c.Usage)) + @"
+    Draw after gfx window. Close the window or press Esc to resume after gfx show.
+    Buttons call a function with their ID in {1}. gfx get stores text in {result}.
+    gfx save exports the drawing only, without controls.
+
 Built-in variables:
     {DATE}   : Current date (yyyy-MM-dd).
     {TIME}   : Current time (HH:mm:ss).
@@ -275,7 +281,7 @@ print ""Done!""
             private int _tryDepth;
             private int _callDepth;
             private int _loopDepth;
-
+            private readonly TermXtCanvas _canvas = new();
 
             private readonly DataTable _calc = new DataTable();
 
@@ -298,7 +304,11 @@ print ""Done!""
             public void Run()
             {
                 try { ExecuteBlock(0, _lines.Length - 1); }
-                finally { _calc.Dispose(); }
+                finally
+                {
+                    _canvas.Dispose();
+                    _calc.Dispose();
+                }
             }
 
             private void ExecuteBlock(int start, int end)
@@ -321,6 +331,7 @@ print ""Done!""
                         {
                             case "set": ExecSet(Interpolate(raw)); _pc++; break;
                             case "print": ExecPrint(raw); _pc++; break;
+                            case "gfx": ExecGraphics(raw); _pc++; break;
                             case "run": ExecRun(raw[3..].Trim()); _pc++; break;
                             case "capture": ExecCapture(raw); _pc++; break;
                             case "input": ExecInput(Interpolate(raw)); _pc++; break;
@@ -374,6 +385,29 @@ print ""Done!""
             }
 
             // ── Keyword implementations ──────────────────────────────────────
+
+            private void ExecGraphics(string raw)
+            {
+                string[] args = TermXtSyntax.ParseGraphics(raw[3..]);
+                // Interpolate individual operands so text and file names stay a single argument.
+                for (int i = 1; i < args.Length; i++)
+                    args[i] = Interpolate(args[i]);
+                if (args[0] == "button" && !_funcs.ContainsKey(args[7]))
+                    throw new FormatException($"Function '{args[7]}' not found.");
+
+                _vars["error"] = "false";
+                _vars["error_message"] = "";
+                GlobalVariables.isErrorCommand = false;
+                string text = _canvas.Execute(args, HandleButton);
+                if (text != null) _vars["result"] = text;
+            }
+
+            private bool HandleButton(string function, string id)
+            {
+                // gfx show has paused the caller. Dispatch values as data, without reparsing them.
+                InvokeFunction(new[] { function, id });
+                return _stopRequested;
+            }
 
             private void ExecSet(string line)
             {
@@ -1036,7 +1070,11 @@ print ""Done!""
                 string rest = line[4..].Trim();
                 var parts = ParseQuotedTokens(rest).Select(Interpolate).ToList();
                 if (parts.Count == 0) { PrintError(_pc + 1, "'call' missing function name."); return; }
+                InvokeFunction(parts);
+            }
 
+            private void InvokeFunction(IReadOnlyList<string> parts)
+            {
                 string funcName = parts[0];
                 if (!_funcs.TryGetValue(funcName, out var range))
                 {

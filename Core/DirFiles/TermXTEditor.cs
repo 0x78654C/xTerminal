@@ -222,7 +222,7 @@ namespace Core.DirFiles
 
         private static readonly HashSet<string> s_commandKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "set", "print", "run", "capture", "input", "read", "write", "append", "wait", "call"
+            "set", "print", "run", "capture", "input", "read", "write", "append", "wait", "call", "gfx"
         };
 
         private static readonly HashSet<string> s_functionKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -238,7 +238,7 @@ namespace Core.DirFiles
         private static readonly string[] s_termXtLineKeywords =
         {
             "set", "print", "run", "capture", "input", "read", "write", "append",
-            "wait", "call", "if", "elif", "else", "end", "loop", "while", "each",
+            "wait", "call", "gfx", "if", "elif", "else", "end", "loop", "while", "each",
             "func", "try", "catch", "break", "continue", "return", "exit"
         };
 

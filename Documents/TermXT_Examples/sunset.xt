@@ -1,0 +1,113 @@
+# xt sunset.xt                 Open the window. Press Esc to return to xTerminal.
+# xt sunset.xt -p sunset.png   Render the same scene to a PNG without opening a window.
+gfx window 960 600 "Last light  /  TermXT"
+
+# Sky and the first stars
+gfx rect 0 0 960 204 #151339 #AE527F
+gfx rect 0 204 960 142 #AE527F #FFAE67
+set seed = 41
+loop 86
+    set seed = eval ({seed} * 67 + 73) % 997
+    set y = eval {seed} % 160
+    set seed = eval ({seed} * 67 + 73) % 997
+    gfx circle {seed} {y} 1 #8CFFEDD7
+end
+gfx line 164 72 164 86 #FFDAA5 2
+gfx line 159 79 169 79 #FFDAA5 2
+gfx line 751 105 806 83 #64FFE2C1 1
+gfx circle 751 105 2 #FFE8C5
+
+# Thin bands of cloud, sunlight and distant peaks
+gfx polygon #27FF9B93 0 176 115 165 186 172 379 183 0 181
+gfx polygon #38FFBD96 190 190 294 182 475 194 365 195
+gfx polygon #40FFAC92 685 160 856 142 960 146 960 150
+gfx circle 609 245 161 #11FF994D
+gfx circle 609 245 129 #1FFFAD50
+gfx circle 609 245 102 #33FFBE64
+gfx circle 609 245 83 #FFF1AE
+gfx polygon #8DFFB175 395 249 568 239 670 245 808 248 605 251
+gfx polygon #C4FFB175 524 268 673 264 770 269
+gfx polygon #C35B70 0 345 0 232 151 206 284 266 365 227 440 280 475 271 544 298 658 268 696 279 825 216 960 236 960 345
+gfx polygon #94476B 0 345 0 177 81 206 142 192 233 248 309 236 337 252 386 260 454 299 503 296 562 319 655 298 737 253 762 258 861 191 927 211 960 189 960 345
+gfx polygon #663D66 0 345 0 225 101 239 160 268 231 255 280 275 348 283 389 305 455 310 512 333 659 322 752 290 797 294 898 246 960 236 960 345
+
+# Lake and broken reflections
+gfx rect 0 345 960 100 #FFAA79 #AD587B
+gfx rect 0 445 960 155 #AD587B #302B57
+loop 225
+    set seed = eval ({seed} * 67 + 73) % 997
+    set x = eval {seed} - 40
+    set seed = eval ({seed} * 67 + 73) % 997
+    set y = eval 346 + {seed} % 254
+    set right = eval {x} + 12 + {seed} % 80
+    gfx line {x} {y} {right} {y} #283C2557 2
+end
+loop 64
+    set y = eval 343 + {i} * 4
+    set x = eval 604 + ({i} * 37) % 29 - 14
+    set w = eval 69 - {i} + ({i} * 17) % 31
+    set left = eval {x} - {w}
+    set right = eval {x} + {w}
+    gfx line {left} {y} {right} {y} #5AFFAC65 3
+    set left = eval {left} + 26
+    set right = eval {right} - 26
+    if {left} < {right}
+        gfx line {left} {y} {right} {y} #B4FFEA96 2
+    end
+end
+
+# Headlands
+gfx polygon #342858 0 203 112 263 176 291 248 295 346 328 474 353 0 354
+gfx polygon #342858 960 216 914 250 867 271 803 318 706 341 660 351 960 352
+gfx polygon #211D44 0 287 79 296 139 330 202 347 337 379 0 380
+gfx polygon #211D44 960 286 871 325 820 358 716 375 960 376
+gfx line 6 385 303 385 #77352A50 3
+gfx line 837 382 960 382 #77352A50 2
+
+# A small sailboat
+gfx polygon #221B3D 449 430 533 430 519 439 464 439
+gfx line 489 364 489 430 #261F43 2
+gfx polygon #FFE5B0 493 369 493 425 526 425
+gfx polygon #F9A479 485 382 454 425 485 425
+gfx line 461 445 520 445 #A336214A 3
+gfx line 479 451 527 451 #6636214A 2
+gfx line 470 456 505 456 #5236214A 1
+
+# Pines use x, ground level and scale as function arguments.
+func pine
+    set tip = eval {2} - 16 * {3}
+    set trunk = eval {2} - 3 * {3}
+    gfx line {1} {trunk} {1} {2} {ink} {3}
+    loop 4
+        set top = eval {tip} + ({i} - 1) * 3 * {3}
+        set base = eval {top} + 5 * {3}
+        set left = eval {1} - {3} * {i}
+        set right = eval {1} + {3} * {i}
+        gfx polygon {ink} {1} {top} {left} {base} {right} {base}
+    end
+end
+set ink = #211D44
+each x in 14,25,42,50,73,92,118,123,136,155,165,179,187,209,221,238
+    set y = eval 304 + {i} * 5
+    set s = eval 1 + {x} % 4
+    call pine {x} {y} {s}
+end
+set ink = #100F2B
+gfx polygon {ink} 0 460 53 478 134 495 216 542 288 558 413 600 0 600
+gfx polygon {ink} 960 458 879 511 808 525 775 550 649 600 960 600
+call pine 13 490 12
+call pine 68 506 18
+call pine 131 530 8
+call pine 169 550 11
+call pine 242 573 6
+call pine 284 590 4
+call pine 817 554 5
+call pine 859 534 8
+call pine 932 503 13
+call pine 964 501 8
+
+if {argc} > 0
+    gfx save "{1}"
+else
+    gfx show
+end

@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Preserve generated manuals byte for byte and review edits in the Markdown source.
+Documents/TermXT_Scripting_Language_User_Manual_v*.pdf binary

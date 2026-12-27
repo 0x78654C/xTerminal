@@ -1,0 +1,60 @@
+# Run from the repository root with xt Documents\TermXT_Examples\greeting_card.xt
+# Press Enter to update the greeting. Esc closes the window.
+gfx window 760 420 "Greeting card  /  TermXT"
+gfx clear #F7F9FC
+
+# Draw the landscape behind the greeting.
+gfx rect 370 0 390 315 #103350 #368A91
+gfx circle 628 242 86 #26FFE3A5
+gfx circle 628 242 68 #FFDB94
+gfx polygon #407986 370 206 426 222 486 199 549 251 594 263 666 239 706 204 760 235 760 315 370 315
+gfx polygon #245567 370 235 465 266 507 255 571 284 648 294 760 239 760 315 370 315
+gfx rect 370 302 390 118 #55A8A4 #166375
+loop 10
+    set y = eval 301 + {i} * 9
+    set left = eval 555 + {i} * 5 + {i} % 3 * 7
+    set right = eval 693 - {i} * 5 + {i} % 2 * 11
+    gfx line {left} {y} {right} {y} #B4FFDC93 3
+end
+gfx polygon #14394E 370 250 434 288 473 294 539 314 370 314
+gfx polygon #14394E 760 264 674 308 760 308
+gfx polygon #0D2B40 370 339 469 369 512 373 603 420 370 420
+gfx polygon #0D2B40 760 351 722 368 701 399 644 420 760 420
+gfx line 692 54 692 72 #FFDFAC 2
+gfx line 683 63 701 63 #FFDFAC 2
+gfx circle 713 47 2 #FFEDC4
+gfx circle 667 78 2 #FFEDC4
+
+# Controls use an ID, x, y, width and height in canvas pixels.
+gfx label title 32 32 306 48 "Greeting card" #142F48 31
+gfx label help 32 84 306 32 "Personalize the view on the right." #516A80 16
+gfx label prompt 32 144 306 26 "Recipient's name" #142F48
+gfx textbox name 34 177 302 30
+gfx button preview 34 228 182 42 "Update card" updateCard #116B71
+gfx button reset 228 228 108 42 "Clear" clearCard #DDE8EF
+gfx label hint 32 278 306 46 "Press Enter to update the card." #516A80 14
+gfx button done 34 348 302 38 "Close" closeCard #E5EBF2
+gfx label greeting 398 88 336 88 "Hello, friend!" #FFFFFF 32
+gfx show
+
+func updateCard
+    gfx get name
+    if {result} == ""
+        gfx set hint "Please enter a name first."
+        gfx focus name
+        return
+    end
+    gfx set greeting "Hello, {result}!"
+    gfx set hint "Card updated."
+end
+
+func clearCard
+    gfx set name ""
+    gfx set greeting "Hello, friend!"
+    gfx set hint "Press Enter to update the card."
+    gfx focus name
+end
+
+func closeCard
+    gfx close
+end

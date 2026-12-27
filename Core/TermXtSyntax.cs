@@ -51,6 +51,41 @@ namespace Core
             return result.ToArray();
         }
 
+        // The checker, editor and interpreter share the same command signatures.
+        public static readonly IReadOnlyDictionary<string, (int Min, int Max, string Usage)> GraphicsCommands =
+            new Dictionary<string, (int, int, string)>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["window"] = (3, 3, "gfx window <width> <height> \"title\""),
+                ["clear"] = (1, 1, "gfx clear <color>"),
+                ["rect"] = (5, 6, "gfx rect <x> <y> <width> <height> <color> [bottomColor]"),
+                ["circle"] = (4, 4, "gfx circle <x> <y> <radius> <color>"),
+                ["line"] = (5, 6, "gfx line <x1> <y1> <x2> <y2> <color> [thickness]"),
+                ["polygon"] = (7, int.MaxValue, "gfx polygon <color> <x1> <y1> <x2> <y2> <x3> <y3> [...]"),
+                ["text"] = (5, 5, "gfx text <x> <y> <size> <color> \"text\""),
+                ["label"] = (6, 8, "gfx label <id> <x> <y> <width> <height> \"text\" [color] [size]"),
+                ["textbox"] = (5, 6, "gfx textbox <id> <x> <y> <width> <height> [\"initial text\"]"),
+                ["button"] = (7, 8, "gfx button <id> <x> <y> <width> <height> \"caption\" <function> [color]"),
+                ["get"] = (1, 1, "gfx get <id>"),
+                ["set"] = (2, 2, "gfx set <id> \"text\""),
+                ["focus"] = (1, 1, "gfx focus <id>"),
+                ["close"] = (0, 0, "gfx close"),
+                ["save"] = (1, 1, "gfx save \"file.png\""),
+                ["show"] = (0, 0, "gfx show")
+            };
+
+        public static string[] ParseGraphics(string input)
+        {
+            string[] args = ParseArguments(input);
+            if (args.Length == 0 || !GraphicsCommands.TryGetValue(args[0], out var command))
+                throw new FormatException("Expected 'gfx' followed by " + string.Join(", ", GraphicsCommands.Keys) + ".");
+
+            args[0] = args[0].ToLowerInvariant();
+            int count = args.Length - 1;
+            if (count < command.Min || count > command.Max || (args[0] == "polygon" && count % 2 == 0))
+                throw new FormatException("Expected: " + command.Usage);
+            return args;
+        }
+
         public static int FindParameterMarker(string input)
         {
             bool quoted = false;
@@ -148,6 +183,10 @@ namespace Core
 
                 switch (keyword)
                 {
+                    case "gfx":
+                        try { ParseGraphics(rest); }
+                        catch (FormatException ex) { Error(ex.Message); }
+                        break;
                     case "if": case "while": case "loop": case "each": case "func": case "try":
                         if (keyword != "try" && rest.Length == 0)
                             Error($"'{keyword}' missing {(keyword == "func" ? "function name" : "expression")}.");

@@ -16,6 +16,7 @@ public partial class TermXTEditorSyntaxTests
     [InlineData("each row values\nend", "XT1002")]
     [InlineData("each row in 1..999999999999\nend", "XT1002")]
     [InlineData("call missing", "XT1003")]
+    [InlineData("gfx button greet 10 20 100 40 \"Say hello\" missing #336699", "XT1003")]
     [InlineData("call \"unfinished", "XT1003")]
     [InlineData("loop 0\nend", "XT1004")]
     [InlineData("loop 2147483648\nend", "XT1004")]
@@ -70,6 +71,7 @@ public partial class TermXTEditorSyntaxTests
               print {1}
             end
             call {forward}
+            gfx button send 10 20 100 40 "Send greeting" "greet user"
             each row in lines:{forward}
               print {row}
             end
