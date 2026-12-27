@@ -178,7 +178,7 @@ Usage of Password Manager commands:
             {
                 if (CheckMaxTries())
                     return;
-                FileSystem.ErrorWriteLine($"Vault {vaultName} does not exist!");
+                FileSystem.WarningWriteLine($"Vault {vaultName} does not exist!");
                 Console.WriteLine("Enter vault name: ");
                 vaultName = Console.ReadLine();
             }

@@ -36,7 +36,7 @@ namespace Core.SystemTools
             string pathDir = FileSystem.SanitizePath(ZipDir, _currentDirectory);//folder to add
             if (!Directory.Exists(pathDir))
             {
-                FileSystem.ErrorWriteLine($"Directory does not exist: {pathDir}");
+                FileSystem.WarningWriteLine($"Directory does not exist: {pathDir}");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

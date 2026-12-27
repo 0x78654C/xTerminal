@@ -63,7 +63,7 @@ Examples:
                     case "-list":   ListChains();       break;
                     case "-del":    DeleteChain(param); break;
                     default:
-                        FileSystem.ErrorWriteLine($"Unknown sub-command '{sub}'. Use 'chain -h' for help.");
+                        FileSystem.WarningWriteLine($"Unknown sub-command '{sub}'. Use 'chain -h' for help.");
                         GlobalVariables.isErrorCommand = true;
                         break;
                 }
@@ -101,12 +101,12 @@ Examples:
             string[] nameParts = param.Split(' ', 2);
             if (nameParts.Length < 2)
             {
-                FileSystem.ErrorWriteLine("Usage: chain -create <name> \"cmd1\" \"cmd2\" ...");
+                FileSystem.WarningWriteLine("Usage: chain -create <name> \"cmd1\" \"cmd2\" ...");
                 return;
             }
             string name = nameParts[0];
             var    cmds = ParseQuotedCommands(nameParts[1]);
-            if (cmds.Count == 0) { FileSystem.ErrorWriteLine("No commands provided."); return; }
+            if (cmds.Count == 0) { FileSystem.WarningWriteLine("No commands provided."); return; }
 
             var data = Load();
             data[name] = new ChainEntry
@@ -121,7 +121,7 @@ Examples:
 
         private static void RunChain(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: chain -run <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: chain -run <name>"); return; }
             var data = Load();
             if (!data.TryGetValue(name, out var chain))
             {
@@ -247,14 +247,14 @@ Examples:
         private static void AddToChain(string param)
         {
             string[] nameParts = param.Split(' ', 2);
-            if (nameParts.Length < 2) { FileSystem.ErrorWriteLine("Usage: chain -add <name> \"cmd\""); return; }
+            if (nameParts.Length < 2) { FileSystem.WarningWriteLine("Usage: chain -add <name> \"cmd\""); return; }
             string name     = nameParts[0];
             string cmdToAdd = nameParts[1].Trim().Trim('"');
 
             var data = Load();
             if (!data.TryGetValue(name, out var chain))
             {
-                FileSystem.ErrorWriteLine($"Chain '{name}' not found.");
+                FileSystem.WarningWriteLine($"Chain '{name}' not found.");
                 return;
             }
             chain.Commands.Add(cmdToAdd);
@@ -265,7 +265,7 @@ Examples:
 
         private static void ShowChain(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: chain -show <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: chain -show <name>"); return; }
             var data = Load();
             if (!data.TryGetValue(name, out var chain))
             {
@@ -336,11 +336,11 @@ Examples:
 
         private static void DeleteChain(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: chain -del <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: chain -del <name>"); return; }
             var data = Load();
             if (!data.Remove(name))
             {
-                FileSystem.ErrorWriteLine($"Chain '{name}' not found.");
+                FileSystem.WarningWriteLine($"Chain '{name}' not found.");
                 return;
             }
             SaveToDisk(data);

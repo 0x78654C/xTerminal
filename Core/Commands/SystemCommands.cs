@@ -24,7 +24,7 @@ namespace Core.Commands
         {
             if (!string.IsNullOrEmpty(remotePC) && !s_remoteTargetRegex.IsMatch(remotePC.TrimStart('\\')))
             {
-                FileSystem.ErrorWriteLine("Invalid remote computer name or address.");
+                FileSystem.WarningWriteLine("Invalid remote computer name or address.");
                 return;
             }
 
@@ -51,7 +51,7 @@ namespace Core.Commands
         {
             if (!string.IsNullOrEmpty(remotePC) && !s_remoteTargetRegex.IsMatch(remotePC.TrimStart('\\')))
             {
-                FileSystem.ErrorWriteLine("Invalid remote computer name or address.");
+                FileSystem.WarningWriteLine("Invalid remote computer name or address.");
                 return;
             }
 

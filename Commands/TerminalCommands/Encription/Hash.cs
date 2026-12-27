@@ -84,7 +84,7 @@ namespace Commands.TerminalCommands.Encription
                     filePath = FileSystem.SanitizePath(GlobalVariables.pipeCmdOutput.Trim(), s_currentDirectory);
                 if (!File.Exists(filePath))
                 {
-                    FileSystem.ErrorWriteLine($"File does not exist: {filePath}");
+                    FileSystem.WarningWriteLine($"File does not exist: {filePath}");
                     return;
                 }
 

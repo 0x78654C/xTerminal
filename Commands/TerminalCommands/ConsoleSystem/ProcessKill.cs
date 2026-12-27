@@ -83,7 +83,7 @@ Kills a running process by name or id. Usage:
                     MessageProcessKill(processName, entireProcessTree);
                     return;
                 }
-                FileSystem.ErrorWriteLine($"Process {processName} does not exist!");
+                FileSystem.WarningWriteLine($"Process {processName} does not exist!");
                 return;
             }
             Process.GetProcessById(Int32.Parse(processName)).Kill(entireProcessTree);

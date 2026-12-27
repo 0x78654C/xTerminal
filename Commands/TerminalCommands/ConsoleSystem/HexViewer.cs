@@ -116,7 +116,7 @@ namespace Commands.TerminalCommands.ConsoleSystem
                     Console.WriteLine(HexDump.Hex(getBytes, 16));
                 return;
             }
-            FileSystem.ErrorWriteLine($"File {file} does not exist");
+            FileSystem.WarningWriteLine($"File {file} does not exist");
             GlobalVariables.isErrorCommand = true;
         }
     }

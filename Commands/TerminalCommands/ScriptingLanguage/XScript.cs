@@ -206,7 +206,7 @@ print ""Done!""
 
                 if (!File.Exists(scriptPath))
                 {
-                    FileSystem.ErrorWriteLine($"Script not found: {scriptPath}");
+                    FileSystem.WarningWriteLine($"Script not found: {scriptPath}");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -241,7 +241,7 @@ print ""Done!""
         {
             if (!File.Exists(path))
             {
-                FileSystem.ErrorWriteLine($"Script not found: {path}");
+                FileSystem.WarningWriteLine($"Script not found: {path}");
                 return 1;
             }
 

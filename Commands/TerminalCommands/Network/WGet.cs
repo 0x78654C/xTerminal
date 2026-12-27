@@ -168,14 +168,14 @@ namespace Commands.TerminalCommands.Network
         {
             if (!Directory.Exists(s_urlFirst))
             {
-                FileSystem.ErrorWriteLine($"Directory: {s_urlFirst} does not exist!");
+                FileSystem.WarningWriteLine($"Directory: {s_urlFirst} does not exist!");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }
 
             if (!FileSystem.CheckPermission(s_urlFirst, true, CheckType.Directory))
             {
-                FileSystem.ErrorWriteLine($"Access denied to directory: {s_urlFirst}");
+                FileSystem.WarningWriteLine($"Access denied to directory: {s_urlFirst}");
                 GlobalVariables.isErrorCommand = true;
                 return;
             }

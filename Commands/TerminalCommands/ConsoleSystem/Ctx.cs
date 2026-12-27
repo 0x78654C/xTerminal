@@ -97,7 +97,7 @@ Examples:
 
         private static void SaveCtx(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: ctx -save <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: ctx -save <name>"); return; }
 
             string cwd     = File.ReadAllText(GlobalVariables.currentDirectory);
             var    envVars = new Dictionary<string, string>();
@@ -118,11 +118,11 @@ Examples:
 
         private static void LoadCtx(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: ctx -load <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: ctx -load <name>"); return; }
             var data = Load();
             if (!data.TryGetValue(name, out var ctx))
             {
-                FileSystem.ErrorWriteLine($"Context '{name}' not found.");
+                FileSystem.WarningWriteLine($"Context '{name}' not found.");
                 return;
             }
 
@@ -150,11 +150,11 @@ Examples:
 
         private static void ShowCtx(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: ctx -show <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: ctx -show <name>"); return; }
             var data = Load();
             if (!data.TryGetValue(name, out var ctx))
             {
-                FileSystem.ErrorWriteLine($"Context '{name}' not found.");
+                FileSystem.WarningWriteLine($"Context '{name}' not found.");
                 return;
             }
 
@@ -243,11 +243,11 @@ Examples:
 
         private static void DeleteCtx(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) { FileSystem.ErrorWriteLine("Usage: ctx -del <name>"); return; }
+            if (string.IsNullOrWhiteSpace(name)) { FileSystem.WarningWriteLine("Usage: ctx -del <name>"); return; }
             var data = Load();
             if (!data.Remove(name))
             {
-                FileSystem.ErrorWriteLine($"Context '{name}' not found.");
+                FileSystem.WarningWriteLine($"Context '{name}' not found.");
                 return;
             }
             SaveToDisk(data);

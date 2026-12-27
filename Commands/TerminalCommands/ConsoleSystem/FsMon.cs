@@ -89,7 +89,7 @@ Press Q or Esc to quit.
                         tokens.RemoveAt(i);
                         if (i >= tokens.Count)
                         {
-                            FileSystem.ErrorWriteLine("No log file specified. Usage: fsmon -l <logfile> [path]");
+                            FileSystem.WarningWriteLine("No log file specified. Usage: fsmon -l <logfile> [path]");
                             GlobalVariables.isErrorCommand = true;
                             return;
                         }
@@ -112,7 +112,7 @@ Press Q or Esc to quit.
 
                 if (!Directory.Exists(watchPath))
                 {
-                    FileSystem.ErrorWriteLine($"Directory not found: '{watchPath}'");
+                    FileSystem.WarningWriteLine($"Directory not found: '{watchPath}'");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }

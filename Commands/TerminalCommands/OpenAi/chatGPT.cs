@@ -175,15 +175,15 @@ namespace Commands.TerminalCommands.OpenAi
                     if (!string.IsNullOrEmpty(apiKey))
                         decryptedKey = DPAPI.Decrypt(apiKey);
                 }
-                catch
+                catch(Exception e)
                 {
-                    FileSystem.ErrorWriteLine("OpenAI/OpenRouter API key is corrputed, you need to set a new one!");
+                    FileSystem.ErrorWriteLine(e.Message);
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
                 if (string.IsNullOrEmpty(decryptedKey))
                 {
-                    FileSystem.ErrorWriteLine("No OpenAI/OpenRouter API key was found. Use -setKey to store your API key!");
+                    FileSystem.WarningWriteLine("No OpenAI/OpenRouter API key was found. Use -setKey to store your API key!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
@@ -191,7 +191,7 @@ namespace Commands.TerminalCommands.OpenAi
 
                 if (string.IsNullOrWhiteSpace(question))
                 {
-                    FileSystem.ErrorWriteLine("You need to provide a question!");
+                    FileSystem.WarningWriteLine("You need to provide a question!");
                     GlobalVariables.isErrorCommand = true;
                     return;
                 }
