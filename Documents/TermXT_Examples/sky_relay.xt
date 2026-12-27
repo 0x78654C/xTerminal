@@ -1,0 +1,355 @@
+# Sky Relay  /  xt Documents\TermXT_Examples\sky_relay.xt
+# Space launches, pauses or replays. Arrows or WASD move one flight lane per tap.
+# Fly through nine gates. Three misses end the flight. Esc closes the window.
+gfx window 960 600 "Sky Relay  /  TermXT 3D"
+gfx key steer
+gfx timer 32 fly
+call reset
+set state = ready
+call render
+gfx show
+
+func reset
+    # Each digit places a gate like a key on a numeric keypad (7 is upper left).
+    set route = 569742831
+    set total = len {route}
+    set passed = 0
+    set score = 0
+    set hull = 3
+    set state = flying
+    set distance = 224
+    set speed = 4
+    set px = 64
+    set py = 88
+    set aimX = {px}
+    set aimY = {py}
+    set bank = 0
+    set pitch = 0
+    set feedback = 0
+    call nextGate
+end
+
+func nextGate
+    set digit = substr {route} {passed} 1
+    set cell = eval {digit} - 1
+    set gx = eval ({cell} % 3) * 64
+    set gy = eval 40 + ({cell} - {cell} % 3) * 16
+end
+
+func steer
+    if {1} == Space
+        if {state} == flying
+            set state = paused
+        elif {state} == paused
+            set state = flying
+        else
+            call reset
+        end
+        call render
+    elif {state} != flying
+        return
+    elif ({1} == Left || {1} == A) && {aimX} > 0
+        set aimX = eval {aimX} - 64
+    elif ({1} == Right || {1} == D) && {aimX} < 128
+        set aimX = eval {aimX} + 64
+    elif ({1} == Up || {1} == W) && {aimY} < 136
+        set aimY = eval {aimY} + 48
+    elif ({1} == Down || {1} == S) && {aimY} > 40
+        set aimY = eval {aimY} - 48
+    end
+end
+
+func fly
+    if {state} != flying
+        return
+    end
+    call move
+    call render
+end
+
+func move
+    # Travel one lane in eight frames and bank toward the turn.
+    if {px} < {aimX}
+        set px = eval {px} + 8
+    elif {px} > {aimX}
+        set px = eval {px} - 8
+    end
+    if {py} < {aimY}
+        set py = eval {py} + 6
+    elif {py} > {aimY}
+        set py = eval {py} - 6
+    end
+    set bank = eval ({aimX} - {px}) / 2
+    set pitch = eval ({aimY} - {py}) / 3
+    set distance = eval {distance} - {speed}
+    if {feedback} > 0
+        set feedback = eval {feedback} - 1
+    end
+    call alignment
+    # The glider is 72 units in front of the camera. Score exactly at its crossing.
+    if {distance} <= 72
+        set passed = eval {passed} + 1
+        set feedback = 16
+        set lastX = {gx}
+        set lastY = {gy}
+        if {aligned}
+            set score = eval {score} + 1
+            set message = "CLEAR"
+            set signal = aquamarine
+        else
+            set hull = eval {hull} - 1
+            set message = "MISSED"
+            set signal = lightsalmon
+        end
+        if {hull} == 0
+            set state = lost
+        elif {passed} == {total}
+            set state = won
+        else
+            set distance = eval {distance} + 288
+            set speed = eval 4 + ({passed} - {passed} % 3) / 3
+            call nextGate
+        end
+    end
+end
+
+func alignment
+    set dx = eval {gx} - {px}
+    set dy = eval {gy} - {py}
+    set aligned = false
+    # Leave room for the wings and fuselage inside the 64 by 48 opening.
+    if {dx} >= -16 && {dx} <= 16 && {dy} >= -15 && {dy} <= 15
+        set aligned = true
+    end
+end
+
+# Perspective camera at (px, py + 20, 0), looking along +Z.
+# Project (x, y, z) into (u, v). Removing the remainder gives integer pixels.
+func project
+    set sx = eval ({1} - {px}) * 576
+    set sy = eval ({py} + 20 - {2}) * 576
+    set u = eval 480 + ({sx} - {sx} % {3}) / {3}
+    set v = eval 218 + ({sy} - {sy} % {3}) / {3}
+end
+
+func render
+    call backdrop
+    call alignment
+    # Draw the most distant geometry first. Each pair of towers is 144 units apart.
+    set depth = eval 720 + {distance} % 144
+    loop 6
+        if {depth} > 24
+            call tower -62 104 {depth}
+            call tower 190 80 {depth}
+        end
+        set depth = eval {depth} - 144
+    end
+    set trim = #FFB14B
+    if {aligned}
+        set trim = #41FCE2
+    end
+    call portal {gx} {gy} {distance} {trim}
+    call glider
+    # After crossing, the previous gate briefly passes between plane and camera.
+    if {passed} > 0 && {distance} > 306
+        set behind = eval {distance} - 288
+        call portal {lastX} {lastY} {behind} {signal}
+    end
+    call instruments
+end
+
+func backdrop
+    gfx rect 0 0 960 218 #304E9B #FFAB88
+    gfx circle 265 155 116 #16FFCC9B
+    gfx circle 265 155 88 #2FFFD390
+    gfx circle 265 155 64 #FFEDAB
+    gfx polygon #47FFE6C0 0 116 138 119 189 127 0 126
+    gfx polygon #65FFDDB9 207 135 321 129 392 138 247 140
+    gfx polygon #35FFF2C4 655 113 788 101 879 109 803 114
+    gfx polygon #BC7791 0 140 87 177 126 161 222 196 284 175 347 188 384 177 505 213 653 157 734 186 877 116 960 150 960 218 0 218
+    gfx polygon #69598D 0 137 98 182 178 172 281 209 372 192 430 216 621 198 746 159 790 166 960 109 960 218 0 218
+    gfx polygon #373E77 0 159 76 184 125 181 222 218 0 218
+    gfx polygon #373E77 738 218 846 169 888 176 960 151 960 218
+    gfx rect 0 218 960 382 #FFB17C #203B72
+    gfx rect 0 218 960 382 #0037CFCB #E20F6480
+    gfx line 0 219 960 219 #FFDE97 2
+    loop 23
+        set wave = eval 219 + {i} * 3 + {i} * {i} % 5
+        set start = eval 214 + {i} * 37 % 73
+        set finish = eval {start} + 24 + {i} * 17 % 42
+        gfx line {start} {wave} {finish} {wave} #9AFFE5AD 2
+    end
+    # Surface streaks use the same camera as the towers and scroll with the flight.
+    loop 34
+        set waterZ = eval 90 + ({distance} + {i} * 71) % 288
+        set waterX = eval {i} * 97 % 332 - 102
+        call project {waterX} 0 {waterZ}
+        set finish = eval {u} + 12 + {i} * 17 % 51
+        gfx line {u} {v} {finish} {v} #45FFE5DA 2
+    end
+end
+
+# A stone tower. Project its front face, inner side and roof separately.
+func tower
+    set farZ = eval {3} + 28
+    set west = eval {1} - 14
+    set east = eval {1} + 14
+    call project {west} {2} {3}
+    set x0 = {u}
+    set roof = {v}
+    call project {east} 0 {3}
+    set x1 = {u}
+    set base = {v}
+    call project {west} {2} {farZ}
+    set backL = {u}
+    set backY = {v}
+    call project {east} 0 {farZ}
+    set backR = {u}
+    if {backR} < 0 || {backL} > 960
+        return
+    end
+    set width = eval {x1} - {x0}
+    set height = eval {base} - {roof}
+    gfx rect {x0} {base} {width} {height} #73163258 #00163258
+    gfx line {x0} {base} {x1} {base} #97FFEDBE 4
+    if {roof} > {backY}
+        gfx polygon #FFBE91 {x0} {roof} {backL} {backY} {backR} {backY} {x1} {roof}
+    end
+    if {1} < {px}
+        gfx polygon #83527E {x1} {roof} {backR} {backY} {backR} {v} {x1} {base}
+    else
+        gfx polygon #CF787D {x0} {roof} {backL} {backY} {backL} {v} {x0} {base}
+    end
+    gfx rect {x0} {roof} {width} {height} #423B73 #172F59
+    set band = eval {roof} + ({width} - {width} % 8) / 8
+    gfx line {x0} {band} {x1} {band} #FFCA82 3
+    set beam = eval {x0} + ({width} - {width} % 2) / 2
+    set tip = eval {band} + {width}
+    gfx line {beam} {band} {beam} {tip} #B9FFBF76 2
+    gfx circle {beam} {tip} 3 #FFDA93
+    if {3} > 465
+        gfx rect {x0} {roof} {width} {height} #65635285
+    end
+end
+
+# A hollow gate. Join its front and rear rectangles to give the frame depth.
+func portal
+    set west = eval {1} - 36
+    set east = eval {1} + 36
+    set high = eval {2} + 27
+    set low = eval {2} - 27
+    set farZ = eval {3} + 12
+    call project {west} {high} {farZ}
+    set backL = {u}
+    set backY = {v}
+    call project {east} {low} {farZ}
+    set backR = {u}
+    set backB = {v}
+    call project {west} {high} {3}
+    set x0 = {u}
+    set y0 = {v}
+    call project {east} {low} {3}
+    set x1 = {u}
+    set y1 = {v}
+    gfx polygon #15506B {x0} {y0} {backL} {backY} {backL} {backB} {x0} {y1}
+    gfx polygon #175B72 {x1} {y0} {backR} {backY} {backR} {backB} {x1} {y1}
+    gfx polygon #378BA0 {x0} {y1} {backL} {backB} {backR} {backB} {x1} {y1}
+    gfx polygon #19385A {x0} {y0} {backL} {backY} {backR} {backY} {x1} {y0}
+    set rim = eval (4608 - 4608 % {3}) / {3}
+    set core = eval (1728 - 1728 % {3}) / {3}
+    call border {rim} #152D4C
+    call border {core} {4}
+    gfx circle {x0} {y0} {core} lightyellow
+    gfx circle {x1} {y0} {core} lightyellow
+    gfx circle {x0} {y1} {core} lightyellow
+    gfx circle {x1} {y1} {core} lightyellow
+end
+
+func border
+    gfx line {x0} {y0} {x1} {y0} {2} {1}
+    gfx line {x0} {y1} {x1} {y1} {2} {1}
+    gfx line {x0} {y0} {x0} {y1} {2} {1}
+    gfx line {x1} {y0} {x1} {y1} {2} {1}
+end
+
+func glider
+    set port = eval 357 - {bank}
+    set starboard = eval 357 + {bank}
+    set nose = eval 319 - {pitch}
+    gfx polygon #49FFDA94 463 398 473 398 442 541
+    gfx polygon #49FFDA94 487 398 497 398 518 541
+    gfx polygon #142646 480 346 599 {starboard} 511 393 480 407 449 393 361 {port}
+    gfx polygon #FFF7D6 479 348 361 {port} 462 380
+    gfx polygon #A7EDF1 481 348 599 {starboard} 498 380
+    gfx polygon #FF795B 361 {port} 462 380 453 388
+    gfx polygon #FF795B 599 {starboard} 498 380 507 388
+    gfx polygon #F0FAFF 480 {nose} 499 385 480 401 461 385
+    gfx polygon #4B88B1 480 {nose} 480 401 499 385
+    gfx polygon #12325B 480 337 490 364 480 376 470 364
+    gfx polygon turquoise 480 340 488 361 480 356 472 361
+    gfx line 470 388 462 420 #FF8F56 7
+    gfx line 490 388 498 420 #FF8F56 7
+    gfx line 470 388 465 408 lightyellow 4
+    gfx line 490 388 495 408 lightyellow 4
+end
+
+func instruments
+    gfx rect 0 0 960 67 #E3122143
+    gfx polygon aquamarine 26 23 62 32 44 43
+    gfx polygon white 44 43 62 32 73 17 51 27
+    gfx text 84 15 26 white "Sky Relay"
+    gfx text 362 21 17 lightsteelblue "GATES"
+    gfx text 430 15 25 white "{score}  /  {total}"
+    gfx text 732 21 17 lightsteelblue "HULL"
+    loop 3
+        set bar = eval 743 + {i} * 48
+        set tint = #374766
+        if {i} <= {hull}
+            set tint = aquamarine
+        end
+        gfx rect {bar} 27 39 12 {tint}
+    end
+    gfx rect 0 520 960 80 #ED112142
+    set prompt = "Launch"
+    if {state} == flying
+        set prompt = "Pause"
+    elif {state} == paused
+        set prompt = "Resume"
+    elif {state} == won || {state} == lost
+        set prompt = "Replay"
+    end
+    gfx rect 26 542 85 36 aquamarine
+    gfx text 42 549 15 #132443 "SPACE"
+    gfx text 121 546 19 white "{prompt}"
+    gfx text 248 546 18 lightsteelblue "Arrows or WASD to steer"
+    gfx text 490 546 18 lightsteelblue "Esc to quit"
+    if {state} == won
+        gfx text 671 542 24 aquamarine "Course complete!"
+    elif {state} == lost
+        gfx text 671 542 24 lightsalmon "Flight ended"
+    elif {state} == paused
+        gfx text 706 542 24 white "Paused"
+    else
+        if {aligned}
+            gfx text 712 547 17 aquamarine "ON COURSE"
+        else
+            gfx text 704 547 17 #FFD391 "AIM FOR GOLD"
+        end
+        # The gold dot is the gate. The white dot marks the selected lane.
+        each row in 540,560,580
+            each column in 878,898,918
+                gfx circle {column} {row} 3 #55688F
+            end
+        end
+        set dotX = eval 878 + {gx} * 20 / 64
+        set dotY = eval 580 - ({gy} - 40) * 20 / 48
+        gfx circle {dotX} {dotY} 9 orange
+        set dotX = eval 878 + {aimX} * 20 / 64
+        set dotY = eval 580 - ({aimY} - 40) * 20 / 48
+        gfx circle {dotX} {dotY} 5 white
+    end
+    if {feedback} > 0 && {state} == flying
+        gfx rect 419 81 122 38 #D3112142
+        gfx text 445 88 17 {signal} "{message}"
+    end
+end

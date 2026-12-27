@@ -174,6 +174,11 @@ public partial class XTScriptTests
             call advance
             print {state} {score} {lives}
             loop 9
+                set starOffset = eval {star} % 100
+                set mineOffset = eval {mine} % 100
+                if {starOffset} != 50 || {mineOffset} != 50
+                    print "unreachable lane"
+                end
                 if {star} == {mine}
                     print "overlapping lanes"
                 end
@@ -197,6 +202,64 @@ public partial class XTScriptTests
             """;
         RunScriptLines(CreateScript(source.Select(line => line == "gfx show" ? play : line).ToArray()))
             .Should().Equal("ready 206", "paused 350 206", "flying 1 3", "won 10 3", "lost 0 0", "flying 0 3 50");
+        GlobalVariables.isErrorCommand.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Graphics_SkyRelayProjectsDepthAndCanBeFlownFromStartToFinish()
+    {
+        string example = Path.Combine(AppContext.BaseDirectory, "TermXT_Examples", "sky_relay.xt");
+        var source = File.ReadAllLines(example);
+        Array.IndexOf(source, "gfx show").Should().BeGreaterThan(0);
+        // Use the real flight controls. Advance the simulation between gates without drawing every frame.
+        const string flight = """
+            call project 84 108 72
+            print {u} {v}
+            call project 84 108 144
+            print {u} {v}
+            call fly
+            print {state} {distance}
+            call steer Space
+            call steer Space
+            call steer Right
+            call fly
+            print {state} {distance} {aimX}
+            call steer Space
+            each keys in wait,D,W,AA,S,DS,WW,DSS,AA
+                set gateNumber = {passed}
+                if {keys} != wait
+                    set length = len {keys}
+                    loop {length}
+                        set offset = eval {i} - 1
+                        set key = substr {keys} {offset} 1
+                        call steer {key}
+                    end
+                end
+                loop 80
+                    if {passed} != {gateNumber} || {state} != flying
+                        break
+                    end
+                    call move
+                end
+            end
+            call render
+            print {state} {passed} {score} {hull}
+            call steer Space
+            loop 300
+                if {state} != flying
+                    break
+                end
+                call move
+            end
+            call render
+            print {state} {passed} {score} {hull}
+            call steer Space
+            print {state} {passed} {score} {hull}
+            """;
+
+        RunScriptLines(CreateScript(source.Select(line => line == "gfx show" ? flight : line).ToArray()))
+            .Should().Equal("640 218", "560 218", "ready 224", "paused 224 64",
+                "won 9 9 3", "lost 4 1 0", "flying 0 0 3");
         GlobalVariables.isErrorCommand.Should().BeFalse();
     }
 

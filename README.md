@@ -917,6 +917,14 @@ Run `xt Documents\TermXT_Examples\star_drift.xt` from the repository root. Press
 
 The [game script](Documents/TermXT_Examples/star_drift.xt) draws the entire scene with TermXT shapes. See [the keyboard and timer guide](Documents/TermXT_Scripting_Language_User_Manual.md#a-2d-game-with-keys-and-a-timer) for how the controls and animation work.
 
+### Fly Sky Relay in 3D
+
+Run `xt Documents\TermXT_Examples\sky_relay.xt` from the repository root. Press **Space** to launch, pause, resume or replay. Tap **WASD** or the **arrow keys** to move one lane at a time. Match the white dot to the gold ring in the lower right. The gate turns turquoise when you line up. Finish nine gates with fewer than three misses. **Esc** exits.
+
+![Sky Relay glider approaching a gate over water at sunset](media/termxt-sky-relay.png)
+
+The [flight script](Documents/TermXT_Examples/sky_relay.xt) projects 3D points onto the canvas and draws the gates and towers with polygons. See [the flight guide](Documents/TermXT_Scripting_Language_User_Manual.md#a-3d-flight-game) to change the course or experiment with perspective.
+
 ### Conditions
 
 TermXT supports truthy checks, `not`, logical operators, numeric comparisons, and text comparisons. Parentheses group conditions; precedence is `not`, then `&&`, then `||`. Compact forms such as `{count}>=2&&{count}<5` work. Operators inside quoted text or variable values remain literal.
@@ -995,6 +1003,7 @@ Ready-to-run `.xt` scripts are provided in the [`Documents/TermXT_Examples/`](Do
 | [`sunset.xt`](Documents/TermXT_Examples/sunset.xt) | Draws a landscape in a native window or saves it as a PNG. | `xt sunset.xt` or `xt sunset.xt -p sunset.png` |
 | [`greeting_card.xt`](Documents/TermXT_Examples/greeting_card.xt) | Personalizes a greeting with a text box, labels and three buttons. | `xt greeting_card.xt` |
 | [`star_drift.xt`](Documents/TermXT_Examples/star_drift.xt) | Steer a ship, catch gold and dodge mines using a timer and key presses. | `xt star_drift.xt` |
+| [`sky_relay.xt`](Documents/TermXT_Examples/sky_relay.xt) | Fly through nine gates in a 3D course drawn with perspective projection. | `xt sky_relay.xt` |
 | [`countdown.xt`](Documents/TermXT_Examples/countdown.xt) | Countdown timer using `while`, `eval` arithmetic, and `wait`. Warns at ≤ 5 seconds. | `xt countdown.xt -p 30 "Coffee break"` |
 | [`portcheck.xt`](Documents/TermXT_Examples/portcheck.xt) | Checks a comma-separated list of ports on a target host and summarises open / closed results. | `xt portcheck.xt -p github.com 22,80,443` |
 | [`sysreport.xt`](Documents/TermXT_Examples/sysreport.xt) | Collects PC, BIOS, storage, network interface, and external-IP info and saves a timestamped report file. | `xt sysreport.xt` |

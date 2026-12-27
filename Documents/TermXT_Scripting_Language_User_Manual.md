@@ -5,7 +5,7 @@ Current version: **1.0.4**.
 TermXT runs `.xt` scripts inside xTerminal. A script can use variables,
 conditions, loops, functions, file operations and xTerminal commands.
 This edition also shows how to draw a scene, build an interactive Windows
-form and make a 2D game with keyboard controls.
+form and make 2D and 3D games with keyboard controls.
 
 ## Running and checking scripts
 
@@ -594,6 +594,49 @@ to repaint the scene. When paused, `advance` returns immediately.
 
 Keep handlers short. A `wait` inside a handler also delays input and drawing.
 The last registration of each kind wins. A new `gfx window` clears both.
+
+## A 3D flight game
+
+Run [sky_relay.xt](TermXT_Examples/sky_relay.xt) from the repository root.
+
+```text
+xt Documents\TermXT_Examples\sky_relay.xt
+```
+
+Press **Space** to launch. Tap the **arrow keys** or **WASD** to move left,
+right, up or down. In the lower right, move the white dot into the gold ring.
+The gate turns turquoise when the glider lines up. Hold that course until
+you pass through. The first gate is straight ahead.
+
+![Sky Relay approaching the first gate above the water](../media/termxt-sky-relay.png)
+
+The course speeds up after gates three and six. Each miss costs one hull bar.
+Reach the end with at least one bar left to win. **Space** pauses, resumes or
+starts a new flight after the result. **Esc** closes the window.
+
+### Change the course
+
+In `reset`, change `set route = 569742831`. Each digit places a gate like a key
+on a numeric keypad. The upper row is `789`, the middle is `456` and the lower
+row is `123`. For a short practice flight, try `set route = 568`. Start in the
+center, move right, then go up and left.
+
+### Project a point onto the canvas
+
+The camera follows the glider. The `project` function takes a horizontal
+position, a height and a positive depth. It stores the screen coordinates
+in `u` and `v`. The following calls use the starting camera position.
+
+```text
+call project 84 108 72
+print "{u} {v}"
+call project 84 108 144
+print "{u} {v}"
+```
+
+The first point appears at `640 218`. Doubling the depth puts it at `560 218`,
+half as far from the center line at `x = 480`. The game projects the corners
+of each gate and tower, then connects them with `gfx polygon`.
 
 ## Examples and changes in 1.0.4
 

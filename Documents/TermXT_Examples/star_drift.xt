@@ -61,8 +61,8 @@ func advance
         else
             # Five lanes. Offset the mine by one to four lanes so the star is always safe.
             set seed = eval ({seed} * 37 + 11) % 997
-            set star = eval 50 + {seed} % 5 * 100
-            set mine = eval ({star} + 100 + {seed} % 4 * 100) % 500
+            set star = eval 50 + ({seed} % 5) * 100
+            set mine = eval ({star} + 100 + ({seed} % 4) * 100) % 500
             set y = 0
         end
     elif {y} > 105
